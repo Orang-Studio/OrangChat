@@ -1,4 +1,3 @@
-
 use crate::error::{AppError, AppResult};
 use crate::ids::cuid;
 use crate::models::{ChannelRow, UserRow};
@@ -7,6 +6,9 @@ use crate::state::AppState;
 pub const MAX_GROUP_SIZE: i64 = 15;
 
 pub async fn can_dm(state: &AppState, requester_id: &str, target_id: &str) -> AppResult<bool> {
+    if crate::services::block::blocked_between(state, requester_id, target_id).await? {
+        return Ok(false);
+    }
     let row: Option<(String, Option<chrono::NaiveDateTime>)> =
         sqlx::query_as(r#"SELECT "dmPrivacy", "lockdownAt" FROM "User" WHERE id = $1"#)
             .bind(target_id)

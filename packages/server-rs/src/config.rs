@@ -1,8 +1,6 @@
 use std::env;
-
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use base64::Engine as _;
-
 use crate::services::update_policy::{PlatformPolicy, UpdatePolicy};
 
 #[derive(Clone)]
@@ -25,6 +23,16 @@ pub struct Config {
     pub google_client_secret: Option<String>,
     pub discord_client_id: Option<String>,
     pub discord_client_secret: Option<String>,
+    pub microsoft_client_id: Option<String>,
+    pub microsoft_client_secret: Option<String>,
+    pub microsoft_tenant: String,
+    pub apple_client_id: Option<String>,
+    pub apple_client_secret: Option<String>,
+    pub apple_team_id: Option<String>,
+    pub apple_key_id: Option<String>,
+    pub apple_private_key: Option<String>,
+    pub facebook_client_id: Option<String>,
+    pub facebook_client_secret: Option<String>,
     pub oauth_redirect_base: String,
     pub github_client_id: Option<String>,
     pub github_client_secret: Option<String>,
@@ -57,7 +65,9 @@ pub struct Config {
     pub badges_file: String,
     pub i18n_dir: String,
     pub widgets_file: String,
+    pub name_fonts_file: String,
     pub update_policy: UpdatePolicy,
+    pub trusted_proxies: Vec<std::net::IpAddr>,
 }
 
 impl Config {
@@ -67,6 +77,9 @@ impl Config {
 
     pub fn from_env() -> Result<Config, String> {
         let database_url = req("DATABASE_URL")?;
+        let jwt_access_secret = req("JWT_ACCESS_SECRET")?;
+        let jwt_refresh_secret = req("JWT_REFRESH_SECRET")?;
+        validate_signing_secrets(&jwt_access_secret, &jwt_refresh_secret)?;
         let access_ttl = env::var("JWT_ACCESS_TTL").unwrap_or_else(|_| "15m".into());
         let refresh_ttl = env::var("JWT_REFRESH_TTL").unwrap_or_else(|_| "30d".into());
         let cloudinary = cloudinary_credentials()?;
@@ -80,6 +93,13 @@ impl Config {
         }
         let vapid = vapid_credentials()?;
         let android_origins = android_origins()?;
+        let trusted_proxies = opt("TRUSTED_PROXIES")
+            .unwrap_or_default()
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| s.parse::<std::net::IpAddr>().map_err(|_| format!("Invalid TRUSTED_PROXIES entry: {s}")))
+            .collect::<Result<Vec<_>, _>>()?;
 
         Ok(Config {
             node_env: env::var("NODE_ENV").unwrap_or_else(|_| "development".into()),
@@ -92,10 +112,8 @@ impl Config {
             android_origins,
             database_url,
             redis_url: env::var("REDIS_URL").unwrap_or_else(|_| "redis://localhost:6380".into()),
-            jwt_access_secret: env::var("JWT_ACCESS_SECRET")
-                .unwrap_or_else(|_| "dev-access-secret-change-me".into()),
-            jwt_refresh_secret: env::var("JWT_REFRESH_SECRET")
-                .unwrap_or_else(|_| "dev-refresh-secret-change-me".into()),
+            jwt_access_secret,
+            jwt_refresh_secret,
             access_ttl_seconds: duration_to_seconds(&access_ttl)?,
             refresh_ttl_seconds: duration_to_seconds(&refresh_ttl)?,
             recaptcha_site_key: opt("RECAPTCHA_SITE_KEY"),
@@ -107,6 +125,16 @@ impl Config {
             google_client_secret: opt("GOOGLE_CLIENT_SECRET"),
             discord_client_id: opt("DISCORD_CLIENT_ID"),
             discord_client_secret: opt("DISCORD_CLIENT_SECRET"),
+            microsoft_client_id: opt("MICROSOFT_CLIENT_ID"),
+            microsoft_client_secret: opt("MICROSOFT_CLIENT_SECRET"),
+            microsoft_tenant: opt("MICROSOFT_TENANT").unwrap_or_else(|| "common".into()),
+            apple_client_id: opt("APPLE_CLIENT_ID"),
+            apple_client_secret: opt("APPLE_CLIENT_SECRET"),
+            apple_team_id: opt("APPLE_TEAM_ID"),
+            apple_key_id: opt("APPLE_KEY_ID"),
+            apple_private_key: opt("APPLE_PRIVATE_KEY"),
+            facebook_client_id: opt("FACEBOOK_CLIENT_ID"),
+            facebook_client_secret: opt("FACEBOOK_CLIENT_SECRET"),
             oauth_redirect_base: env::var("OAUTH_REDIRECT_BASE")
                 .unwrap_or_else(|_| "http://localhost:3001".into()),
             github_client_id: opt("GITHUB_CLIENT_ID"),
@@ -152,12 +180,29 @@ impl Config {
                 .ok()
                 .filter(|v| !v.is_empty())
                 .unwrap_or_else(|| "widgets.json".into()),
+            name_fonts_file: env::var("NAME_FONTS_FILE")
+                .ok()
+                .filter(|v| !v.is_empty())
+                .unwrap_or_else(|| "name-fonts.json".into()),
             update_policy: UpdatePolicy {
                 android: platform_policy("ANDROID"),
                 desktop: platform_policy("DESKTOP"),
             },
+            trusted_proxies,
         })
     }
+}
+
+fn validate_signing_secrets(access: &str, refresh: &str) -> Result<(), String> {
+    for (name, secret) in [("JWT_ACCESS_SECRET", access), ("JWT_REFRESH_SECRET", refresh)] {
+        if secret.trim().len() < 32 {
+            return Err(format!("{name} requires at least 32 bytes. Generate a key with openssl rand -hex 32"));
+        }
+    }
+    if access == refresh {
+        return Err("JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must use separate keys".into());
+    }
+    Ok(())
 }
 
 fn platform_policy(prefix: &str) -> PlatformPolicy {
@@ -288,13 +333,17 @@ fn parse_cloudinary_url(raw: &str) -> Result<(String, String, String), String> {
     let (creds, cloud_name) = rest.rsplit_once('@').ok_or_else(malformed)?;
     let (api_key, api_secret) = creds.split_once(':').ok_or_else(malformed)?;
 
-    for part in [cloud_name, api_key, api_secret] {
+    for (label, part) in [
+        ("cloud_name", cloud_name),
+        ("api_key", api_key),
+        ("api_secret", api_secret),
+    ] {
         if part.is_empty() {
             return Err(malformed());
         }
         if part.starts_with('<') || part.ends_with('>') {
             return Err(format!(
-                "CLOUDINARY_URL still contains the placeholder {part:?} - copy the real \
+                "CLOUDINARY_URL still contains an unsubstituted placeholder for {label} - copy the real \
                  value from the Cloudinary dashboard's API Keys panel"
             ));
         }
@@ -320,6 +369,22 @@ pub fn duration_to_seconds(input: &str) -> Result<i64, String> {
         _ => return Err(format!("Invalid duration: {input}")),
     };
     Ok(value * mult)
+}
+
+#[cfg(test)]
+mod signing_key_tests {
+    use super::validate_signing_secrets;
+
+    #[test]
+    fn requires_independent_signing_keys() {
+        let a = "a".repeat(32);
+        let b = "b".repeat(32);
+        assert!(validate_signing_secrets(&a, &b).is_ok());
+        assert!(validate_signing_secrets(&a, &a).is_err());
+        assert!(validate_signing_secrets("dev-access-secret-change-me", &b).is_err());
+        assert!(validate_signing_secrets(&a, "").is_err());
+        assert!(validate_signing_secrets(&a, &" ".repeat(32)).is_err());
+    }
 }
 
 #[cfg(test)]

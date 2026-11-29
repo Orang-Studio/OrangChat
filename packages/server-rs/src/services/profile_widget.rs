@@ -1,5 +1,5 @@
 use base64::Engine as _;
-use rand::RngCore;
+use rand::Rng;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
@@ -158,7 +158,7 @@ fn clamp(value: &str, max: usize) -> String {
 
 fn widget_id() -> String {
     let mut bytes = [0u8; 8];
-    rand::thread_rng().fill_bytes(&mut bytes);
+    rand::rng().fill_bytes(&mut bytes);
     format!("w_{}", hex::encode(bytes))
 }
 
@@ -345,7 +345,7 @@ fn hash_token(token: &str) -> String {
 
 fn generate_token(user_id: &str) -> String {
     let mut secret = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut secret);
+    rand::rng().fill_bytes(&mut secret);
     let engine = base64::engine::general_purpose::URL_SAFE_NO_PAD;
     format!("{}.{}", engine.encode(user_id), engine.encode(secret))
 }
@@ -397,7 +397,7 @@ pub async fn mint_token(state: &AppState, user_id: &str, label: &str) -> AppResu
     let hint: String = token.chars().rev().take(4).collect::<Vec<_>>().into_iter().rev().collect();
     let id: String = format!("pft_{}", hex::encode({
         let mut b = [0u8; 12];
-        rand::thread_rng().fill_bytes(&mut b);
+        rand::rng().fill_bytes(&mut b);
         b
     }));
 

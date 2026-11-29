@@ -1,7 +1,7 @@
 {
   "code": "bn",
   "endonym": "বাংলা",
-  "rev": "e40f844055fa9066e05607bb4ebdf5179506bda9",
+  "rev": "1917897866b1c03a92194e5ca1118159098262ec",
   "strings": {
     "app_name": "OrangChat",
     "catalog_1_add_this_key_to_your_app_c5c6bb28": "1. এই কীটি আপনার অ্যাপে যোগ করুন",
@@ -221,7 +221,7 @@
     "catalog_email_changed_to_1_s_2755e486": "Email changed to %1$s.",
     "catalog_email_code_5cb76e8c": "ইমেইল কোড",
     "catalog_email_me_a_code_cc025d42": "আমাকে ইমেইলে কোড পাঠান",
-    "catalog_email_me_a_code_instead_44cc1833": "বদলে আমাকে ইমেইলে কোড পাঠান",
+    "catalog_use_different_methods_06280fea": "অন্য পদ্ধতি ব্যবহার করুন",
     "catalog_email_password_8973dcae": "ইমেইল & পাসওয়ার্ড",
     "catalog_encrypted_history_keys_are_sent_and_the_aa611cee": "Encrypted history keys are sent and the new device is recorded as authorized.",
     "catalog_encryption_0af149c2": "এনক্রিপশন",

@@ -1,4 +1,3 @@
-
 use axum::extract::{Path, State};
 use axum::routing::{delete, get, patch, post};
 use axum::{Json, Router};
@@ -30,7 +29,6 @@ pub fn routes() -> Router<AppState> {
         .route("/messages", delete(delete_all_messages))
         .route("/confirm", post(confirm_identity))
 }
-
 
 fn to_passkey(row: &PasskeyRow) -> Value {
     json!({
@@ -207,6 +205,7 @@ async fn change_password(
         .await?;
 
     let revoked = crate::auth::revoke_all_refresh_tokens(&state, &user.user_id, None).await?;
+    let _ = crate::auth::bump_access_epoch(&state, &user.user_id).await;
 
     Ok(Json(json!({ "ok": true, "sessionsRevoked": revoked })))
 }

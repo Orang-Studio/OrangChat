@@ -1,4 +1,3 @@
-
 pub const ADMINISTRATOR: i64 = 1 << 0;
 pub const MANAGE_SERVER: i64 = 1 << 1;
 pub const MANAGE_ROLES: i64 = 1 << 2;
@@ -13,7 +12,6 @@ pub const SEND_MESSAGES: i64 = 1 << 10;
 pub const EMBED_LINKS: i64 = 1 << 11;
 pub const ATTACH_FILES: i64 = 1 << 12;
 pub const ADD_REACTIONS: i64 = 1 << 13;
-#[allow(dead_code)]
 pub const MENTION_EVERYONE: i64 = 1 << 14;
 pub const READ_MESSAGE_HISTORY: i64 = 1 << 15;
 pub const CONNECT: i64 = 1 << 16;
@@ -30,9 +28,7 @@ pub const MODERATE_MEMBERS: i64 = 1 << 23;
 pub const VIEW_AUDIT_LOG: i64 = 1 << 24;
 pub const MANAGE_EXPRESSIONS: i64 = 1 << 25;
 pub const MANAGE_EVENTS: i64 = 1 << 26;
-
 pub const ALL_PERMISSIONS: i64 = (1 << 27) - 1;
-
 pub const DEFAULT_EVERYONE_PERMISSIONS: i64 = VIEW_CHANNEL
     | SEND_MESSAGES
     | EMBED_LINKS
@@ -51,14 +47,6 @@ pub fn has_permission(permissions: i64, required: i64) -> bool {
     permissions & required == required
 }
 
-pub fn combine(bitfields: &[i64]) -> i64 {
-    bitfields.iter().fold(0i64, |acc, b| acc | b)
-}
-
-pub fn serialize(permissions: i64) -> String {
-    permissions.to_string()
-}
-
-pub fn parse(value: &str) -> i64 {
-    value.parse().unwrap_or(0)
-}
+pub fn combine(bitfields: &[i64]) -> i64 {bitfields.iter().fold(0i64, |acc, b| acc | b)}
+pub fn serialize(permissions: i64) -> String {permissions.to_string()}
+pub fn parse(value: &str) -> i64 {value.parse().unwrap_or(0)}

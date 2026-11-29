@@ -1,11 +1,11 @@
-
 use std::io::Cursor;
 
-use symphonia::core::codecs::CODEC_TYPE_NULL;
+use symphonia::core::codecs::audio::CODEC_ID_NULL_AUDIO;
+use symphonia::core::codecs::CodecParameters;
+use symphonia::core::formats::probe::Hint;
 use symphonia::core::formats::FormatOptions;
 use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
-use symphonia::core::probe::Hint;
 
 use crate::error::{AppError, AppResult};
 
@@ -20,37 +20,43 @@ pub fn probe_duration(bytes: Vec<u8>, extension: Option<&str>) -> AppResult<f64>
         hint.with_extension(ext);
     }
 
-    let probed = symphonia::default::get_probe()
-        .format(
+    let mut format = symphonia::default::get_probe()
+        .probe(
             &hint,
             source,
-            &FormatOptions::default(),
-            &MetadataOptions::default(),
+            FormatOptions::default(),
+            MetadataOptions::default(),
         )
         .map_err(|_| AppError::BadRequest("Unsupported or corrupt audio file".into()))?;
 
-    let mut format = probed.format;
     let track = format
         .tracks()
         .iter()
-        .find(|t| t.codec_params.codec != CODEC_TYPE_NULL)
+        .find(|t| {
+            t.codec_params
+                .as_ref()
+                .and_then(|params| params.audio())
+                .is_some_and(|params| params.codec != CODEC_ID_NULL_AUDIO)
+        })
         .ok_or_else(|| AppError::BadRequest("That file has no audio track".into()))?;
 
     let track_id = track.id;
     let sample_rate = track
         .codec_params
-        .sample_rate
+        .as_ref()
+        .and_then(CodecParameters::audio)
+        .and_then(|params| params.sample_rate)
         .ok_or_else(|| AppError::BadRequest("That file has no audio track".into()))?
         as f64;
 
-    if let Some(frames) = track.codec_params.n_frames {
+    if let Some(frames) = track.num_frames {
         return Ok(frames as f64 / sample_rate);
     }
 
     let mut frames: u64 = 0;
-    while let Ok(packet) = format.next_packet() {
-        if packet.track_id() == track_id {
-            frames += packet.dur();
+    while let Ok(Some(packet)) = format.next_packet() {
+        if packet.track_id == track_id {
+            frames += packet.dur.get();
         }
     }
     Ok(frames as f64 / sample_rate)

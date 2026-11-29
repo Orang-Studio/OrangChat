@@ -1,16 +1,14 @@
-
 use serde_json::{json, Value as Json};
-
 use crate::dto::MessageDto;
 use crate::error::AppResult;
 use crate::ids::cuid;
 use crate::state::AppState;
-
 #[derive(Debug, Clone, Copy)]
 pub enum Notice {
     StrictEnabled,
     StrictDisabled,
     KeyReset,
+    KeysErased,
     BackgroundChanged,
     BackgroundRemoved,
     IconChanged,
@@ -23,6 +21,7 @@ impl Notice {
             Notice::StrictEnabled => "strictEnabled",
             Notice::StrictDisabled => "strictDisabled",
             Notice::KeyReset => "keyReset",
+            Notice::KeysErased => "keysErased",
             Notice::BackgroundChanged => "backgroundChanged",
             Notice::BackgroundRemoved => "backgroundRemoved",
             Notice::IconChanged => "iconChanged",
@@ -39,6 +38,9 @@ impl Notice {
                 "{name} turned off the requirement to verify before messaging in this conversation."
             ),
             Notice::KeyReset => format!("{name} started a new encryption key for this conversation."),
+            Notice::KeysErased => {
+                format!("{name} reset their encryption keys. Older messages can't be read anymore.")
+            }
             Notice::BackgroundChanged => format!("{name} changed the chat background."),
             Notice::BackgroundRemoved => format!("{name} removed the chat background."),
             Notice::IconChanged => format!("{name} changed the group icon."),
@@ -120,6 +122,7 @@ pub struct CallCard<'a> {
     pub started_at: &'a str,
     pub ended_at: Option<&'a str>,
     pub joined: &'a [String],
+    pub participants: &'a [String],
     pub ringing: &'a [String],
     pub duration_sec: Option<i64>,
 }
@@ -132,6 +135,7 @@ impl CallCard<'_> {
             "startedAt": self.started_at,
             "endedAt": self.ended_at,
             "joined": self.joined,
+            "participants": self.participants,
             "ringing": self.ringing,
             "durationSec": self.duration_sec,
             "missed": self.ended_at.is_some() && self.joined.len() <= 1,

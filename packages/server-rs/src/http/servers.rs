@@ -1,4 +1,3 @@
-
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
@@ -33,6 +32,11 @@ pub fn routes() -> Router<AppState> {
         .route("/servers/:serverId/search", get(search))
         .route("/servers/:serverId/audit-log", get(audit_log))
         .route("/servers/:serverId/bots", post(add_bot))
+        .route("/servers/:serverId/community-tag", get(community_tag_preview))
+        .route(
+            "/servers/:serverId/community-tag/join",
+            post(join_community_tag_server),
+        )
         .route("/invites/:code", get(invite_preview).post(join_invite))
         .route("/servers/:serverId/me/permissions", get(my_permissions))
 }
@@ -308,12 +312,114 @@ async fn update_server(
         }
         patch.default_message_notifications = Some(n.to_string());
     }
+    if let Some(v) = obj.get("vanityCode") {
+        patch.vanity_code = Some(match v {
+            Value::Null => None,
+            Value::String(s) if s.trim().is_empty() => None,
+            Value::String(s) => {
+                let code = s.trim();
+                if !server::valid_vanity_code(code) {
+                    return Err(bad_request(
+                        "Vanity code must be 2-32 lowercase letters, numbers, or hyphens and cannot be reserved",
+                    ));
+                }
+                Some(code.to_string())
+            }
+            _ => return Err(bad_request("Invalid vanityCode")),
+        });
+    }
+    if let Some(v) = obj.get("communityTag") {
+        patch.community_tag = Some(match v {
+            Value::Null => None,
+            Value::String(s) if s.trim().is_empty() => None,
+            Value::String(s) => {
+                let valid = server::validate_community_tag(s).ok_or_else(|| {
+                    bad_request("Community tag must be 2-4 characters with no whitespace")
+                })?;
+                Some(valid)
+            }
+            _ => return Err(bad_request("Invalid communityTag")),
+        });
+    }
+    if let Some(v) = obj.get("communityTagIcon") {
+        patch.community_tag_icon = Some(match v {
+            Value::Null => None,
+            Value::String(s) if s.trim().is_empty() => None,
+            Value::String(s) if server::is_valid_community_tag_icon(s) => Some(s.clone()),
+            _ => return Err(bad_request("Invalid communityTagIcon")),
+        });
+    }
+    if let Some(v) = obj.get("communityTagColor") {
+        patch.community_tag_color = Some(match v {
+            Value::Null => None,
+            Value::Number(n) => {
+                let c = n
+                    .as_i64()
+                    .ok_or_else(|| bad_request("Invalid communityTagColor"))?;
+                if !server::is_valid_community_tag_color(c) {
+                    return Err(bad_request("communityTagColor must be between 0 and 0xFFFFFF"));
+                }
+                Some(c as i32)
+            }
+            _ => return Err(bad_request("Invalid communityTagColor")),
+        });
+    }
 
     membership::require_permission(&state, &server_id, &user.user_id, MANAGE_SERVER).await?;
     let before = server::get_server(&state, &server_id)
         .await?
         .ok_or_else(|| AppError::NotFound("Server not found".into()))?;
+
+    if patch.vanity_code.is_some() {
+        if before.owner_id != user.user_id {
+            return Err(AppError::Permission(
+                "Only the server owner can manage vanity invites".into(),
+            ));
+        }
+        let actor_username: Option<String> =
+            sqlx::query_scalar(r#"SELECT username FROM "User" WHERE id = $1"#)
+                .bind(&user.user_id)
+                .fetch_optional(&state.pool)
+                .await?;
+        if !actor_username
+            .as_deref()
+            .is_some_and(server::is_vanity_private_tester)
+        {
+            return Err(AppError::Permission(
+                "Vanity invite URLs are currently in private beta for testers only".into(),
+            ));
+        }
+    }
+
+    if patch.community_tag.is_some()
+        || patch.community_tag_icon.is_some()
+        || patch.community_tag_color.is_some()
+    {
+        if before.owner_id != user.user_id {
+            return Err(AppError::Permission(
+                "Only the server owner can edit the community tag".into(),
+            ));
+        }
+    }
+
+    if matches!(patch.community_tag, Some(Some(_)))
+        && patch.community_tag_icon.is_none()
+        && before.community_tag_icon.is_none()
+    {
+        patch.community_tag_icon = Some(Some(server::DEFAULT_COMMUNITY_TAG_ICON.to_string()));
+    }
+
     let srv = server::update_server(&state, &server_id, patch).await?;
+    server::sync_vanity_invite(
+        &state,
+        &server_id,
+        &user.user_id,
+        before.vanity_code.as_deref(),
+        srv.vanity_code.as_deref(),
+    )
+    .await?;
+    server::sync_member_community_tags(&state, &before, &srv).await?;
+
     let changes = audit::diff(vec![
         ("name", json!(before.name), json!(srv.name)),
         ("iconUrl", json!(before.icon_url), json!(srv.icon_url)),
@@ -342,6 +448,26 @@ async fn update_server(
             "defaultMessageNotifications",
             json!(before.default_message_notifications),
             json!(srv.default_message_notifications),
+        ),
+        (
+            "vanityCode",
+            json!(before.vanity_code),
+            json!(srv.vanity_code),
+        ),
+        (
+            "communityTag",
+            json!(before.community_tag),
+            json!(srv.community_tag),
+        ),
+        (
+            "communityTagIcon",
+            json!(before.community_tag_icon),
+            json!(srv.community_tag_icon),
+        ),
+        (
+            "communityTagColor",
+            json!(before.community_tag_color),
+            json!(srv.community_tag_color),
         ),
     ]);
     audit::record(
@@ -575,6 +701,51 @@ async fn invite_preview(
     Ok(Json(json!(to_invite_preview(&preview))))
 }
 
+async fn emit_member_joined(state: &AppState, server_id: &str, user_id: &str) -> AppResult<()> {
+    let _ = state
+        .io()
+        .to(format!("user:{user_id}"))
+        .join(format!("server:{server_id}"));
+    if let Some(detail) = server::get_server_detail(state, server_id).await? {
+        if let Some(me) = detail.members.iter().find(|m| m.member.user_id == user_id) {
+            let mut dto = to_server_member(&me.member, &me.user, me.role_ids.clone());
+            dto.user.status = presence::get_status(state, user_id).await?;
+            dto.user.devices = presence::get_devices(state, user_id).await?;
+            dto.user.activities = presence::get_activities(state, user_id).await?;
+            let _ = state.io().to(format!("server:{server_id}")).emit(
+                "member:joined",
+                &json!({ "serverId": server_id, "member": dto }),
+            );
+        }
+    }
+    Ok(())
+}
+
+async fn community_tag_preview(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(server_id): Path<String>,
+) -> AppResult<Json<Value>> {
+    let preview = server::get_community_tag_preview(&state, &server_id, &user.user_id).await?;
+    Ok(Json(json!(to_community_tag_preview(&preview))))
+}
+
+async fn join_community_tag_server(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(server_id): Path<String>,
+) -> AppResult<Json<Value>> {
+    let (srv, already_member) =
+        server::join_via_community_tag(&state, &server_id, &user.user_id).await?;
+    if !already_member {
+        emit_member_joined(&state, &srv.id, &user.user_id).await?;
+    }
+    Ok(Json(json!({
+        "server": to_server(&srv),
+        "alreadyMember": already_member,
+    })))
+}
+
 async fn join_invite(
     State(state): State<AppState>,
     user: AuthUser,
@@ -584,28 +755,7 @@ async fn join_invite(
     let Some(srv) = srv else {
         return Err(AppError::NotFound("Server not found".into()));
     };
-
-    let _ = state
-        .io()
-        .to(format!("user:{}", user.user_id))
-        .join(format!("server:{}", srv.id));
-
-    if let Some(detail) = server::get_server_detail(&state, &srv.id).await? {
-        if let Some(me) = detail
-            .members
-            .iter()
-            .find(|m| m.member.user_id == user.user_id)
-        {
-            let mut dto = to_server_member(&me.member, &me.user, me.role_ids.clone());
-            dto.user.status = presence::get_status(&state, &user.user_id).await?;
-            dto.user.devices = presence::get_devices(&state, &user.user_id).await?;
-            dto.user.activities = presence::get_activities(&state, &user.user_id).await?;
-            let _ = state.io().to(format!("server:{}", srv.id)).emit(
-                "member:joined",
-                &json!({ "serverId": srv.id, "member": dto }),
-            );
-        }
-    }
+    emit_member_joined(&state, &srv.id, &user.user_id).await?;
     Ok(Json(json!(to_server(&srv))))
 }
 

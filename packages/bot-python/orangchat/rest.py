@@ -1,24 +1,11 @@
-"""Typed wrapper over the OrangChat REST API.
-
-Bots are ordinary ``User`` rows server-side, so this is the same ``/api`` a
-person's client talks to. The only difference is the ``Bot`` authorization
-scheme, which states which kind of credential is being presented rather than
-leaving the server to infer it from the token's shape.
-"""
-
 from __future__ import annotations
-
 import json
 from typing import Any
-
 import aiohttp
-
 from .models import Channel, Message, Server, User
-
 
 class OrangChatError(Exception):
     """An error returned by the API."""
-
     def __init__(self, status: int, message: str) -> None:
         super().__init__(f"[{status}] {message}")
         self.status = status

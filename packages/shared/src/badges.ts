@@ -1,5 +1,3 @@
-
-
 export type BadgeId =
   | 'beta'
   | 'founder'
@@ -11,11 +9,8 @@ export type BadgeId =
 
 export interface BadgeDef {
   id: BadgeId;
-
   label: string;
-
   description: string;
-
   color: number;
 }
 
@@ -64,7 +59,6 @@ export const BADGES: Record<BadgeId, BadgeDef> = {
   },
 };
 
-
 export const BADGE_ORDER: BadgeId[] = [
   'beta',
   'founder',
@@ -77,14 +71,9 @@ export const BADGE_ORDER: BadgeId[] = [
 
 export const isBadgeId = (value: string): value is BadgeId => value in BADGES;
 
-
 export const badgeAsset = (id: BadgeId, ext: 'svg' | 'png' = 'svg'): string =>
   `/badges/${id}.${ext}`;
 
-/**
- * Drops unknown slugs and puts the rest in catalog order. Guards the client
- * against a server that knows a badge this build doesn't.
- */
 export function resolveBadges(slugs: readonly string[]): BadgeDef[] {
   const owned = new Set(slugs.filter(isBadgeId));
   return BADGE_ORDER.filter((id) => owned.has(id)).map((id) => BADGES[id]);

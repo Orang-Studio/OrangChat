@@ -1,8 +1,6 @@
 # OrangChat
 
-A real-time chat platform with end-to-end encrypted DMs, voice, and media - Android, web, and Windows clients on a self-hostable Rust backend.
-
-**No ads, no tracking, fully open source.**
+OrangChat is chat platform with end-to-end encrypted DMs. Clients connect to self-hostable Rust backend or to public instance at [chat.oranges.lt](https://chat.oranges.lt).
 
 <p align="center">
   <a href="https://chat.oranges.lt">
@@ -18,78 +16,57 @@ A real-time chat platform with end-to-end encrypted DMs, voice, and media - Andr
 
 ## Features
 
-- End-to-end encrypted DMs and group DMs: per-device identity keys, QR safety-code verification, and one-tap device transfer.
+- End-to-end encrypted DMs and group DMs
 - Servers with channels, roles, invites, member management, and a moderation audit log.
-- Reactions, replies, message search, fullscreen media viewer, and voice messages.
-- Video calls over your own LiveKit server, with screen sharing on Windows.
+- Reactions, replies, message search, a full-screen media viewer, and voice messages.
+- Voice and video calls through LiveKit.
 - QR sign-in, TOTP two-factor authentication, and passkey sign-in.
-- Bots (TypeScript or Python) and a marketplace of community plugins and themes.
-- Eleven bundled languages, with translation fixes and new locales served live from the server - no app update needed.
-- Native clients: Android (Kotlin + Jetpack Compose), web (React), and a Windows desktop shell.
+- Bot SDKs for TypeScript and Python, and a marketplace of community plugins and themes.
+- Eleven languages plus Pirate and LOLCAT variants. Translation fixes and new locales are served by the server without an app update.
+- Native clients for Android and desktop (Rust + GPUI), a web client (React).
 
-> [!IMPORTANT]
-> OrangChat is a full client-server platform - the clients need an OrangChat server to talk to. Use the public instance at [chat.oranges.lt](https://chat.oranges.lt), or host your own in minutes with `docker-compose` (see [deploy/DEPLOY.md](deploy/DEPLOY.md)).
+Clients require an OrangChat server. Use the public instance at [chat.oranges.lt](https://chat.oranges.lt), or run the backend with the repository's `docker-compose.yml`.
 
 ## Usage
 
-1. Open the web client at [chat.oranges.lt](https://chat.oranges.lt), or install the Android APK from [chat.oranges.lt/download/android](https://chat.oranges.lt/download/android).
-2. Create an account - or sign in on another device by scanning the QR under **Settings > Encryption > Add another device**.
-3. Create or join a server and start a DM. DMs and group DMs are end-to-end encrypted; every device pair shows a safety code you can verify out of band.
+1. Open the web client at [chat.oranges.lt](https://chat.oranges.lt), or install the Android APK from Releases or the settings of website.
+2. Create an account, or sign in on another device by scanning the QR code under **Settings > Encryption > Add another device**.
+3. Create or join a server and start a DM. each device pair has a safety number that can be compared.
 
-<details>
-<summary><strong>Supported platforms</strong></summary>
+## Supported platforms
 
-<br>
+| Platform            | Details                                                                                                               |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Android 12+         | Kotlin + Jetpack Compose, Material 3. Signed APK with updates delivered over HTTPS from the server.                   |
+| Web                 | Modern Chrome, Firefox, Safari, and Edge (React + Vite).                                                              |
+| Desktop (native)    | Rust + GPUI client for Linux and Windows (`platforms/desktop`).                                                       |
+| Desktop (Electron)  | Windows/Linux shell that loads the web client, with a tray icon and automatic updates (`platforms/desktop-electron`). |
 
-- **Android 12+** - Kotlin + Jetpack Compose, Material 3. Signed APK with updates delivered over HTTPS from your server.
-- **Web** - modern Chrome, Firefox, Safari, and Edge (React + Vite).
-- **Windows** - desktop shell (Electron) that loads the web client with a tray icon, calls, screen sharing, and auto-updates.
+## Repository layout
 
-</details>
-
-<details>
-<summary><strong>Repository layout</strong></summary>
-
-<br>
-
-| Path                                  | What it is                                        |
-| ------------------------------------- | ------------------------------------------------- |
-| `android/`                            | Native Android client                             |
-| `packages/client`                     | React web client                                  |
-| `packages/desktop`                    | Windows desktop shell                             |
-| `packages/server-rs`                  | Rust backend (axum + Socket.IO)                   |
-| `packages/bot`, `packages/bot-python` | Bot SDKs                                          |
-| `packages/marketplace`                | Plugin and theme marketplace (submodule)          |
-| `packages/shared`                     | Shared client code and scripts                    |
-| `prisma/`                             | Postgres schema and migrations                    |
-| `deploy/`                             | docker-compose, nginx, LiveKit, and systemd units |
-| `docs/`                               | E2EE design, bots, and passkey notes              |
-
-</details>
+| Path                                    | Contents                                                                 |
+| --------------------------------------- | ------------------------------------------------------------------------ |
+| `platforms/android/`                    | Native Android client (`Kotlin`, Jetpack Compose)                        |
+| `platforms/web/`                        | React web client (`@orangchat/client`)                                   |
+| `platforms/desktop/`                    | Native client in Rust + GPUI (`orangchat-desktop`)                       |
+| `platforms/desktop-electron/`           | Electron desktop shell (`@orangchat/desktop`)                            |
+| `packages/server-rs/`                   | Rust backend (`orangchat-server`, axum + Socket.IO)                      |
+| `packages/e2ee-rs/`                     | Rust E2EE protocol core (`orangchat-e2ee`)                               |
+| `packages/shared/`                      | Shared TypeScript code (`@orangchat/shared`)                             |
+| `packages/bot/`, `packages/bot-python/` | Bot SDKs (`@orangchat/bot`, `orangchat`)                                 |
+| `packages/marketplace/`                 | Plugin and theme marketplace (`@orangchat/marketplace`, submodule)       |
+| `prisma/`                               | Postgres schema and migrations                                           |
 
 ## Privacy
 
-OrangChat does not include:
+OrangChat does not include advertisements, analytics, user tracking, or paid features, and does not depend on third-party cloud. Media, calls, and translation catalogs are provided by the selected server, so self-hosting keeps that data under the operator's control.
 
-- Advertisements
-- Analytics
-- User tracking
-- Paid features
-- A third-party cloud
+## Security limitations
 
-## Disclaimer
+End-to-end encryption protects message content, not metadata. The server operator can see who communicates with whom and when. The design and its limits are documented in. Self-hosting moves that trust boundary to your own server. OrangChat is not affiliated with, endorsed by, or associated with Discord, Meta, or any other platform. We made this platform to combat the EU dumb policies and UK's kids safety obsession. Fuck Meta, fuck Ursula
 
-> [!CAUTION]
-> End-to-end encryption protects message content, not metadata - who talks to whom, and when, remains visible to the server operator. The design and its limits are documented in [docs/E2EE.md](docs/E2EE.md). Run your own server if you want that trust boundary to end at your own machine.
+## Some other info
 
-OrangChat is not affiliated with, endorsed by, or associated with Discord, Meta, or any other platform.
-
-## Help and documentation
-
-- [docs/E2EE.md](docs/E2EE.md) - end-to-end encryption design
-- [docs/BOTS.md](docs/BOTS.md) - writing bots
-- [docs/PASSKEYS.md](docs/PASSKEYS.md) - passkey sign-in
-- [deploy/DEPLOY.md](deploy/DEPLOY.md) - self-hosting guide
 - [Community translations](https://oranges.lt/translate/) - Weblate translation project
 - [GitHub Issues](https://github.com/Orang-Studio/OrangChat/issues) - bugs and feature requests
 - [Wiki](https://github.com/Orang-Studio/OrangChat/wiki) - additional documentation
@@ -115,8 +92,6 @@ OrangChat is not affiliated with, endorsed by, or associated with Discord, Meta,
   </a>
 </p>
 
-## Info
-- Platforms: Linux/GNU; Windows; Android
-- Official Source Stores: Github; chat.oranges.lt; Gplay
-- Translate to other languages with [Weeblate](https://oranges.lt/translate/)
-- Made by human bugfixed by AI 🧡
+## License
+
+OrangChat whole monorepo is available under the [GPLv3 License](LICENSE).

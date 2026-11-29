@@ -1,7 +1,5 @@
 export const E2EE_VERSION = 1;
-
 export const ENVELOPE_MAGIC = 'OCE1';
-
 export const DOMAIN = {
   ckWrap: 'orangchat/ck-wrap/v1',
   messageKey: 'orangchat/msg/v1',
@@ -17,20 +15,16 @@ export const DOMAIN = {
   pairSas: 'orangchat/pair-sas/v1',
   transferBundle: 'orangchat/transfer-bundle/v1',
   attachment: 'orangchat/attachment/v1',
+  storageKey: 'orangchat/storage-key/v1',
+  vault: 'orangchat/vault/v1',
 } as const;
 
 export const MESSAGE_NONCE = new Uint8Array(12);
-
 export const WRAP_NONCE_BYTES = 12;
-
 export const CONVERSATION_KEY_BYTES = 32;
-
 export const PAIR_SECRET_BYTES = 32;
-
 export const EPOCH_MAX_MESSAGES = 10_000;
-
 export type DeviceLogKind = 'genesis' | 'add-device' | 'revoke';
-
 export type E2eePlatform = 'web' | 'android' | 'desktop';
 
 export interface MessageContext {
@@ -252,51 +246,20 @@ export function decodeEnvelope(bytes: Uint8Array): MessageEnvelope {
 
 export const PAYLOAD_VERSION = 1;
 
-/**
- * An attachment's real identity: its key, its name and its type all live in the
- * message plaintext, so the server's copy of the row is a storage id and a byte
- * count and nothing else.
- */
 export interface SealedAttachmentRef {
-  /** Client-minted id the ciphertext is bound to; not the server's row id. */
   fileId: string;
-  /** The uploaded row the sealed bytes live in. */
   attachmentId: string;
-  /** base64 AES-256 key for this file alone. */
   key: string;
-  /** base64 12-byte nonce. */
   nonce: string;
   filename: string;
   contentType: string;
   size: number;
-  /** Seconds, probed on the sender's device before the file was sealed. */
   duration?: number;
   width?: number;
   height?: number;
   spoiler?: boolean;
-  /**
-   * A postage-stamp JPEG, base64, carried inside the payload itself.
-   *
-   * The sharp preview below is a second uploaded blob, and everything that can
-   * go wrong with an upload can go wrong with it: the frame grab fails, the
-   * upload fails, the row is never claimed and gets swept, or the row simply
-   * did not come down beside the message. Every one of those ends in a black
-   * rectangle with no way back.
-   *
-   * This one cannot fail that way. It is in the bytes the client has already
-   * decrypted to read the message at all - no fetch, no row, nothing to claim -
-   * so it is there offline, in search results, and the instant the message
-   * renders. A few hundred bytes buys a blurred still that is unmistakably the
-   * video, which is the whole difference from a black box.
-   *
-   * Renderers upscale it and blur it; it is far too small to look at directly.
-   */
+  thumbhash?: string;
   blur?: string;
-  /**
-   * A client-made preview, sealed as its own blob under its own key. Sharp, but
-   * a fetch and a decrypt away, and absent on anything sent before it existed -
-   * which is why [blur] is what actually stands behind the play button.
-   */
   thumb?: {
     fileId: string;
     attachmentId: string;
@@ -307,30 +270,16 @@ export interface SealedAttachmentRef {
   };
 }
 
-/**
- * A log head as one participant saw it, carried inside an already-encrypted
- * message. A server that equivocates has to keep every lie consistent across
- * every device of every participant forever; one mismatch is a hard failure.
- */
 export interface GossipedHead {
   userId: string;
   seq: number;
-  /** base64 entry hash at that sequence. */
   entryHash: string;
 }
 
-/**
- * What actually gets encrypted. The server assigns the message cuid after the
- * client has already sealed, so it cannot be bound in the AAD - the payload
- * therefore carries its own timestamp, reply target and client id, and clients
- * display those rather than the server's copy.
- */
 export interface MessagePayload {
   v: number;
   text: string;
-  /** The sender's own clock, not the server's. */
   sentAt: string;
-  /** Client-side id, minted before sealing. */
   clientId: string;
   replyTo?: string | null;
   attachments?: SealedAttachmentRef[];
@@ -341,11 +290,6 @@ export function encodeMessagePayload(payload: MessagePayload): Uint8Array {
   return textEncoder.encode(JSON.stringify({ ...payload, v: PAYLOAD_VERSION }));
 }
 
-/**
- * Messages sealed before the payload format existed are bare UTF-8 text. They
- * are still readable, and decoding them as text rather than failing is the
- * difference between old history rendering and old history looking corrupted.
- */
 export function decodeMessagePayload(bytes: Uint8Array): MessagePayload {
   const text = textDecoder.decode(bytes);
   const legacy = (): MessagePayload => ({
@@ -382,12 +326,6 @@ export function decodeMessagePayload(bytes: Uint8Array): MessagePayload {
 
 export type GossipVerdict = 'agrees' | 'fork' | 'ahead';
 
-/**
- * Checks one gossiped head against the entry hashes this device replayed for
- * that account. `known[seq]` is what we saw at that sequence, so a head we can
- * reach and disagree with is an equivocating server, and a head beyond our own
- * is a log the server has not shown us yet.
- */
 export function checkGossipedHead(head: GossipedHead, known: readonly string[]): GossipVerdict {
   if (head.seq >= known.length) return 'ahead';
   return known[head.seq] === head.entryHash ? 'agrees' : 'fork';
@@ -404,11 +342,6 @@ export interface SealedFile {
   bytes: Uint8Array;
 }
 
-/**
- * Seals one file under a key of its own. The filename and content type travel
- * in the message payload rather than beside the bytes, so the storage tier only
- * ever holds a length and an opaque blob.
- */
 export async function sealFile(plaintext: Uint8Array): Promise<SealedFile> {
   const fileId = toHex(randomBytes(16));
   const raw = randomBytes(32);
@@ -464,11 +397,6 @@ async function hkdf(
   return new Uint8Array(bits);
 }
 
-/**
- * The per-message AES key. It is safe to disclose this one derived value when a
- * recipient deliberately reports a message: HKDF does not reveal the
- * conversation key or any other message key.
- */
 export async function deriveMessageKeyBytes(
   conversationKey: Uint8Array,
   senderDeviceId: string,
@@ -660,17 +588,6 @@ export function revokeStatementBytes(
   return encodeFields(DOMAIN.revoke, userId, deviceId, revokedAt);
 }
 
-/**
- * Proof that whoever is asking for the account's keys to be erased is holding
- * one of them.
- *
- * The scheduled erasure exists for the account nobody can sign for any more, and
- * its whole protection is the wait - the request itself is only a password away.
- * A signature under a live device key is a different claim entirely: the person
- * asking already has what the wait was protecting, so there is nothing left for
- * them to wait out. `issuedAt` is the freshness bound, so a signature captured
- * once cannot be replayed as an erasure months later.
- */
 export function eraseKeysStatementBytes(
   userId: string,
   deviceId: string,
@@ -710,7 +627,7 @@ export async function importAgreementPublicKey(spki: Uint8Array): Promise<Crypto
   );
 }
 
-async function verifySig(
+export async function verifySig(
   spki: Uint8Array,
   message: Uint8Array,
   signature: Uint8Array,
@@ -789,17 +706,10 @@ export type IdentityProblem =
 export interface VerifiedIdentity {
   genesisDeviceId: string;
   genesisCommitment: Uint8Array;
-  /** The only devices a conversation key may be wrapped to. */
   authorizedDeviceIds: string[];
   head: { seq: number; entryHash: Uint8Array };
 }
 
-/**
- * Replays a user's device log and decides, without trusting the server, which
- * devices legitimately belong to them. A device counts only when an already
- * authorized device signed it into the log, so no amount of database access can
- * introduce one.
- */
 export async function verifyIdentity(
   userId: string,
   devices: readonly DeviceRecord[],
@@ -943,28 +853,12 @@ export async function groupSafetyNumber(commitments: readonly Uint8Array[]): Pro
 
 export const SAFETY_NUMBER_DIGITS = 60;
 
-/**
- * A typed safety code reduced to the only thing that carries meaning. Somebody
- * copying digits off a phone call produces spaces in the wrong places, dashes,
- * newlines and trailing whitespace; none of that is a mismatch, and treating it
- * as one teaches people that the check is broken rather than that they are.
- *
- * Returns null for anything that is not exactly the full code, which keeps a
- * half-entered number from ever being compared and reported as wrong.
- */
 export function normalizeSafetyNumber(input: string): string | null {
   const digits = input.replace(/\D/g, '');
   if (digits.length !== SAFETY_NUMBER_DIGITS) return null;
   return (digits.match(/.{5}/g) ?? []).join(' ');
 }
 
-/**
- * Whether a code read out over some other channel is the one this device
- * derived. Both sides compute the number from the same two pinned commitments,
- * so equality here means the identity this device was handed is the identity
- * the other person is holding - which is exactly what a server standing in the
- * middle cannot arrange.
- */
 export function safetyNumbersMatch(typed: string, expected: string): boolean {
   const left = normalizeSafetyNumber(typed);
   const right = normalizeSafetyNumber(expected);
@@ -991,6 +885,62 @@ export async function transferBundleKey(
   return subtle().importKey('raw', raw as BufferSource, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 
+export function storageWrapLabel(keyId: string): string {
+  return `storage:${keyId}`;
+}
+
+export function storageEnvelopeBytes(keyId: string, deviceId: string, wrap: WrappedKey): Uint8Array {
+  return encodeFields(
+    DOMAIN.storageKey,
+    keyId,
+    deviceId,
+    wrap.ephemeralPub,
+    wrap.wrapNonce,
+    wrap.wrapped,
+  );
+}
+
+async function vaultKey(raw: Uint8Array, usage: KeyUsage): Promise<CryptoKey> {
+  return subtle().importKey('raw', raw as BufferSource, 'AES-GCM', false, [usage]);
+}
+
+export async function sealVault(
+  storageKey: Uint8Array,
+  keyId: string,
+  name: string,
+  plaintext: Uint8Array,
+): Promise<Uint8Array> {
+  const nonce = randomBytes(WRAP_NONCE_BYTES);
+  const ciphertext = await subtle().encrypt(
+    {
+      name: 'AES-GCM',
+      iv: nonce as BufferSource,
+      additionalData: encodeFields(DOMAIN.vault, keyId, name) as BufferSource,
+    },
+    await vaultKey(storageKey, 'encrypt'),
+    plaintext as BufferSource,
+  );
+  return concatBytes(nonce, new Uint8Array(ciphertext));
+}
+
+export async function openVault(
+  storageKey: Uint8Array,
+  keyId: string,
+  name: string,
+  sealed: Uint8Array,
+): Promise<Uint8Array> {
+  const plaintext = await subtle().decrypt(
+    {
+      name: 'AES-GCM',
+      iv: sealed.subarray(0, WRAP_NONCE_BYTES) as BufferSource,
+      additionalData: encodeFields(DOMAIN.vault, keyId, name) as BufferSource,
+    },
+    await vaultKey(storageKey, 'decrypt'),
+    sealed.subarray(WRAP_NONCE_BYTES) as BufferSource,
+  );
+  return new Uint8Array(plaintext);
+}
+
 export const QR_KIND = {
   signIn: 'login',
   deviceTransfer: 'device-transfer',
@@ -1007,7 +957,6 @@ export interface DeviceTransferQr {
   pairSecret: Uint8Array;
 }
 
-/** Short desktop-displayed invitation scanned by the phone being added. */
 export interface DeviceTransferInviteQr {
   kind: typeof QR_KIND.deviceTransfer;
   mode: 'invite';
@@ -1129,23 +1078,6 @@ export function decodeContactVerifyQr(raw: string): ContactVerifyQr {
   };
 }
 
-/**
- * Things that happen *to* a conversation rather than in it: the verification
- * requirement going on or off, a fresh key, a new background, a call. Each one
- * changes what the conversation is, so everybody in it should see it - and §6.5
- * requires it outright for the downgrade.
- *
- * These used to travel as ordinary messages whose exact text every client
- * matched, which meant anyone could forge one by typing the sentence, and the
- * notice was attributed to whoever sent it. Now the server writes the kind into
- * `Message.systemNotice`, a field no client can set, and only for an action the
- * server carried out itself. `author` stays the person whose action it was, so
- * the notice can still say who did it.
- *
- * Kinds are append-only: a stored one is what history is rendered from. An
- * unknown kind falls back to the server's own sentence in `content`, so an old
- * client meets a new notice with something true rather than a blank.
- */
 export const SYSTEM_NOTICE_KINDS = [
   'strictDisabled',
   'strictEnabled',
@@ -1155,6 +1087,7 @@ export const SYSTEM_NOTICE_KINDS = [
   'iconChanged',
   'iconRemoved',
   'call',
+  'keysErased',
 ] as const;
 
 export type SystemNoticeKind = (typeof SYSTEM_NOTICE_KINDS)[number];
@@ -1168,16 +1101,10 @@ export function systemNoticeKind(message: {
     : null;
 }
 
-/** A message the server authored, whatever kind - including ones we don't know. */
 export function isSystemNotice(message: { systemNotice?: string | null }): boolean {
   return !!message.systemNotice;
 }
 
-/**
- * The notice as a sentence about whoever it is attributed to. Who turned the
- * requirement off is the whole point of sending that one, so the name leads.
- * `null` for kinds that are a card rather than a sentence - a call.
- */
 export function describeSystemNotice(kind: SystemNoticeKind, name: string): string | null {
   switch (kind) {
     case 'strictDisabled':
@@ -1186,6 +1113,8 @@ export function describeSystemNotice(kind: SystemNoticeKind, name: string): stri
       return `${name} turned on the requirement to verify before messaging in this conversation.`;
     case 'keyReset':
       return `${name} started a new encryption key for this conversation.`;
+    case 'keysErased':
+      return `${name} reset their encryption keys. Older messages can't be read anymore.`;
     case 'backgroundChanged':
       return `${name} changed the chat background.`;
     case 'backgroundRemoved':
@@ -1199,30 +1128,18 @@ export function describeSystemNotice(kind: SystemNoticeKind, name: string): stri
   }
 }
 
-/**
- * The `systemData` of a `call` notice: one card per call, rewritten by the
- * server as the call runs rather than a new message per state change.
- *
- * `joined` is everyone who was ever connected, not who is on it now, which is
- * what makes a missed call recognisable afterwards. While `endedAt` is null the
- * call is live and the card is a way into it.
- */
 export interface CallNotice {
   callerId: string;
   video: boolean;
   startedAt: string;
   endedAt: string | null;
-  /** Everyone who has been connected at some point during the call. */
   joined: string[];
-  /** Whose device is still ringing right now. Empty once the call is over. */
+  participants: string[];
   ringing: string[];
-  /** How long anyone was actually talking. Null for a call nobody answered. */
   durationSec: number | null;
-  /** Ended with nobody but the caller ever connecting. */
   missed: boolean;
 }
 
-/** `systemData` as a call, when that is what this message is. */
 export function callNotice(message: {
   systemNotice?: string | null;
   systemData?: unknown;
@@ -1236,13 +1153,17 @@ export function callNotice(message: {
     startedAt: data.startedAt,
     endedAt: typeof data.endedAt === 'string' ? data.endedAt : null,
     joined: Array.isArray(data.joined) ? data.joined : [],
+    participants: Array.isArray(data.participants)
+      ? data.participants
+      : Array.isArray(data.joined)
+        ? data.joined
+        : [],
     ringing: Array.isArray(data.ringing) ? data.ringing : [],
     durationSec: typeof data.durationSec === 'number' ? data.durationSec : null,
     missed: data.missed === true,
   };
 }
 
-/** "4:05" / "1:02:33" - a call length, read the way a clock is. */
 export function formatCallDuration(seconds: number): string {
   const total = Math.max(0, Math.round(seconds));
   const hours = Math.floor(total / 3600);

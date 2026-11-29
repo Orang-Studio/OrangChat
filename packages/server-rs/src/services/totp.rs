@@ -1,5 +1,4 @@
-
-use totp_rs::{Algorithm, Secret, TOTP};
+use totp_rs::{Algorithm, Builder, Secret, Totp};
 
 use crate::auth::{hash_password, verify_password};
 use crate::error::{AppError, AppResult};
@@ -11,27 +10,28 @@ const BACKUP_CODE_COUNT: usize = 10;
 const BACKUP_ALPHABET: &[u8] = b"ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 pub fn generate_secret() -> String {
-    Secret::generate_secret().to_encoded().to_string()
+    Secret::generate().to_base32()
 }
 
-fn totp_for(secret: &str, account: &str) -> AppResult<TOTP> {
-    let bytes = Secret::Encoded(secret.to_string())
-        .to_bytes()
+fn totp_for(secret: &str, account: &str) -> AppResult<Totp> {
+    let secret = Secret::try_from_base32(secret)
         .map_err(|_| AppError::Internal("invalid TOTP secret".into()))?;
-    TOTP::new(
-        Algorithm::SHA1,
-        6,
-        1,
-        30,
-        bytes,
-        Some(ISSUER.to_string()),
-        account.to_string(),
-    )
-    .map_err(|e| AppError::Internal(format!("TOTP init failed: {e}")))
+    Builder::new()
+        .with_algorithm(Algorithm::SHA1)
+        .with_digits(6)
+        .with_skew(1)
+        .with_step_duration(30)
+        .with_secret(secret)
+        .with_issuer(Some(ISSUER))
+        .with_account_name(account)
+        .build()
+        .map_err(|e| AppError::Internal(format!("TOTP init failed: {e}")))
 }
 
 pub fn provisioning_uri(secret: &str, account: &str) -> AppResult<String> {
-    Ok(totp_for(secret, account)?.get_url())
+    totp_for(secret, account)?
+        .to_url()
+        .map_err(|e| AppError::Internal(format!("TOTP URL failed: {e}")))
 }
 
 pub fn verify_code(secret: &str, account: &str, code: &str) -> AppResult<bool> {
@@ -39,20 +39,18 @@ pub fn verify_code(secret: &str, account: &str, code: &str) -> AppResult<bool> {
     if code.len() != 6 || !code.chars().all(|c| c.is_ascii_digit()) {
         return Ok(false);
     }
-    totp_for(secret, account)?
+    Ok(totp_for(secret, account)?
         .check_current(&code)
-        .map_err(|e| AppError::Internal(format!("TOTP check failed: {e}")))
+        .is_some())
 }
 
 fn random_backup_code() -> String {
-    use rand::Rng;
-    let mut rng = rand::thread_rng();
-    let block = |rng: &mut rand::rngs::ThreadRng| -> String {
+    let block = || {
         (0..4)
-            .map(|_| BACKUP_ALPHABET[rng.gen_range(0..BACKUP_ALPHABET.len())] as char)
-            .collect()
+            .map(|_| BACKUP_ALPHABET[rand::random_range(0..BACKUP_ALPHABET.len())] as char)
+            .collect::<String>()
     };
-    format!("{}-{}", block(&mut rng), block(&mut rng))
+    format!("{}-{}", block(), block())
 }
 
 pub async fn regenerate_backup_codes(state: &AppState, user_id: &str) -> AppResult<Vec<String>> {
@@ -88,8 +86,21 @@ pub async fn count_unused_backup_codes(state: &AppState, user_id: &str) -> AppRe
     .await?)
 }
 
+fn normalize_backup_code(code: &str) -> String {
+    let compact: String = code
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .map(|c| c.to_ascii_uppercase())
+        .collect();
+    if compact.len() == 8 && compact.chars().all(|c| c.is_ascii_alphanumeric()) {
+        format!("{}-{}", &compact[..4], &compact[4..])
+    } else {
+        compact
+    }
+}
+
 pub async fn consume_backup_code(state: &AppState, user_id: &str, code: &str) -> AppResult<bool> {
-    let normalized = code.trim().to_uppercase();
+    let normalized = normalize_backup_code(code);
     let rows: Vec<(String, String)> = sqlx::query_as(
         r#"SELECT id, "codeHash" FROM "TotpBackupCode" WHERE "userId" = $1 AND "usedAt" IS NULL"#,
     )
@@ -129,7 +140,7 @@ mod tests {
         let current = totp_for(&secret, ACCOUNT)
             .unwrap()
             .generate_current()
-            .unwrap();
+            .to_string();
         assert!(verify_code(&secret, ACCOUNT, &current).unwrap());
     }
 
@@ -139,7 +150,7 @@ mod tests {
         let current = totp_for(&secret, ACCOUNT)
             .unwrap()
             .generate_current()
-            .unwrap();
+            .to_string();
         let wrong = if current == "000000" {
             "111111"
         } else {
@@ -158,7 +169,7 @@ mod tests {
     fn a_code_from_another_secret_does_not_work() {
         let a = generate_secret();
         let b = generate_secret();
-        let code_b = totp_for(&b, ACCOUNT).unwrap().generate_current().unwrap();
+        let code_b = totp_for(&b, ACCOUNT).unwrap().generate_current().to_string();
         assert!(!verify_code(&a, ACCOUNT, &code_b).unwrap());
     }
 

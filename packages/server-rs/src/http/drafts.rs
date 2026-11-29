@@ -1,14 +1,11 @@
-
 use axum::extract::{Path, State};
 use axum::routing::get;
 use axum::{Json, Router};
 use serde_json::{json, Value};
-
 use crate::error::AppResult;
 use crate::http::{bad_request, AuthUser};
 use crate::services::draft;
 use crate::state::AppState;
-
 pub fn routes() -> Router<AppState> {
     Router::new().route("/me/drafts", get(list_drafts)).route(
         "/channels/:channelId/draft",

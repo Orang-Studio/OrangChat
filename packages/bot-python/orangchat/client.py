@@ -1,21 +1,16 @@
 """The bot client: REST plus the realtime gateway."""
 
 from __future__ import annotations
-
 import asyncio
 import inspect
 import logging
 from typing import Any, Awaitable, Callable, TypeVar
-
 import socketio
-
 from .models import Message, Server, User
 from .rest import OrangChatError, Rest
 
 log = logging.getLogger("orangchat")
-
 DEFAULT_BASE_URL = "https://orangchat.lt"
-
 Handler = Callable[..., Awaitable[None] | None]
 H = TypeVar("H", bound=Handler)
 

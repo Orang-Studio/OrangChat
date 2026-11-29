@@ -1,14 +1,11 @@
-
 use aes_gcm::aead::{Aead, Payload};
 use aes_gcm::{Aes256Gcm, KeyInit, Nonce};
 use base64::Engine;
 use sha2::{Digest, Sha256};
-
 use crate::error::{AppError, AppResult};
 use crate::ids::cuid;
 use crate::services::{channel, e2ee};
 use crate::state::AppState;
-
 const ENVELOPE_MAGIC: &[u8] = b"OCE1";
 const ENVELOPE_VERSION: u8 = 1;
 const MESSAGE_NONCE: [u8; 12] = [0; 12];
@@ -313,8 +310,11 @@ mod tests {
     use super::*;
     use p256::ecdsa::signature::Signer;
     use p256::ecdsa::{Signature, SigningKey};
+    use p256::elliptic_curve::Generate;
     use p256::pkcs8::EncodePublicKey;
-    use rand::rngs::OsRng;
+    use rand::rand_core::UnwrapErr;
+    use rand::rngs::SysRng;
+    use rand::Rng;
 
     #[test]
     fn malformed_envelopes_are_rejected_without_panicking() {
@@ -330,7 +330,7 @@ mod tests {
 
     #[test]
     fn reported_ciphertext_opens_and_its_sender_signature_verifies() {
-        let signing = SigningKey::random(&mut OsRng);
+        let signing = SigningKey::generate_from_rng(&mut UnwrapErr(SysRng));
         let sender_device = b"device-1";
         let sender_user = b"user-1";
         let empty = [];
@@ -343,7 +343,8 @@ mod tests {
             ciphertext: &empty,
         };
         let aad = message_aad("channel-1", &metadata);
-        let message_key = [9_u8; 32];
+        let mut message_key = [0_u8; 32];
+        UnwrapErr(SysRng).fill_bytes(&mut message_key);
         let plaintext = br#"{"v":1,"text":"reported message"}"#;
         let cipher = Aes256Gcm::new_from_slice(&message_key).unwrap();
         let ciphertext = cipher

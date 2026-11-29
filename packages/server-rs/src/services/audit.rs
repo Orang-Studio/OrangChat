@@ -1,4 +1,3 @@
-
 use serde_json::{json, Value};
 
 use crate::error::AppResult;
@@ -21,6 +20,12 @@ pub mod action {
     pub const MEMBER_ROLE_UPDATE: &str = "member.role_update";
     pub const BOT_ADD: &str = "bot.add";
     pub const BOT_REMOVE: &str = "bot.remove";
+    pub const EMOJI_CREATE: &str = "emoji.create";
+    pub const EMOJI_UPDATE: &str = "emoji.update";
+    pub const EMOJI_DELETE: &str = "emoji.delete";
+    pub const SOUND_CREATE: &str = "sound.create";
+    pub const SOUND_UPDATE: &str = "sound.update";
+    pub const SOUND_DELETE: &str = "sound.delete";
 }
 
 pub struct Entry<'a> {

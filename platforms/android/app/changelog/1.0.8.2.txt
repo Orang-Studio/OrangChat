@@ -1,0 +1,7 @@
+OrangChat 1.0.8.2
+
+Fixed
+- Fixed a crash on opening any screen that renders a name font. The face-block
+  regex used a syntax that Android's on-device regex engine rejects even
+  though it's valid on a desktop JVM, so it threw as soon as anything touched
+  a name font.

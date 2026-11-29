@@ -1,0 +1,13 @@
+OrangChat 1.0.8
+
+Added
+- Name colors and fonts. Pick a solid color or a two-stop gradient for your
+  display name, and a face from the server's font catalogue, from the new
+  name style editor in profile settings. Everyone else sees it wherever your
+  name shows up in chat.
+
+Fixed
+- The profile picture wasn't actually clickable outside of an upload in
+  progress - the edit button drew fine, but the tap target only existed
+  while an image was already uploading. Tapping your avatar now always
+  opens the picker.

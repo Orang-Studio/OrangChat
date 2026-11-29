@@ -6,6 +6,7 @@ import type {
   UserActivity,
   Channel,
   ChannelOverwrite,
+  Conversation,
   Role,
   Server,
   User,
@@ -28,6 +29,7 @@ export interface MessageDeletedPayload {
 export interface TypingPayload {
   channelId: string;
   userId: string;
+  text?: string | null;
 }
 
 export interface PresencePayload {
@@ -42,7 +44,6 @@ export interface ReactionPayload {
   messageId: string;
   emoji: string;
   userId: string;
-
   added: boolean;
 }
 
@@ -64,10 +65,8 @@ export interface VoiceDevicePayload {
 export interface SoundboardPlayedPayload {
   channelId: string;
   soundId: string;
-
   userId: string;
   url: string;
-
   volume: number;
 }
 
@@ -85,7 +84,6 @@ export interface DmCallEndedPayload {
   channelId: string;
   userId: string;
   reason: 'declined' | 'cancelled' | 'ended' | 'timeout' | 'busy';
-
   callOver: boolean;
 }
 
@@ -101,6 +99,20 @@ export interface UnreadActivityPayload {
   mentions: string[];
   preview: string;
   author: User;
+}
+
+export interface AuthApprovalRequestPayload {
+  approvalId: string;
+  code: string;
+  device: string;
+  ip: string | null;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface AuthApprovalResolvedPayload {
+  approvalId: string;
+  status: 'approved' | 'denied';
 }
 
 export interface ErrorPayload {
@@ -139,10 +151,14 @@ export interface ServerToClientEvents {
   'friend:accepted': (friend: Friend) => void;
   'friend:request:removed': (payload: { id: string }) => void;
   'friend:removed': (payload: { userId: string }) => void;
+  'user:blocked': (payload: { userId: string; blocked: boolean }) => void;
   'voice:state': (payload: VoiceStatePayload) => void;
   'voice:devices': (payload: VoiceDevicePayload[]) => void;
   'voice:force:leave': () => void;
   'soundboard:played': (payload: SoundboardPlayedPayload) => void;
+  'dm:created': (conversation: Conversation) => void;
+  'dm:updated': (conversation: Conversation) => void;
+  'dm:participantLeft': (payload: { channelId: string; userId: string }) => void;
   'dm:call:ringing': (payload: DmCallPayload) => void;
   'dm:call:accepted': (payload: DmCallPayload) => void;
   'dm:call:ended': (payload: DmCallEndedPayload) => void;
@@ -168,6 +184,8 @@ export interface ServerToClientEvents {
     data: unknown;
     from: string;
   }) => void;
+  'auth:approval_request': (payload: AuthApprovalRequestPayload) => void;
+  'auth:approval_resolved': (payload: AuthApprovalResolvedPayload) => void;
   error: (payload: ErrorPayload) => void;
 }
 
@@ -214,6 +232,18 @@ export interface ClientToServerEvents {
   'activity:game': (
     payload: { gameId: string; name?: never } | { gameId?: never; name: string } | null,
   ) => void;
+  'activity:rpc': (payload: {
+    kind: 'music' | 'app';
+    activity: {
+      name: string;
+      details: string | null;
+      source?: string | null;
+      album?: string | null;
+      imageUrl: string | null;
+      startedAt: string | null;
+      endsAt: string | null;
+    } | null;
+  }) => void;
   'voice:join': (channelId: string, ack?: Ack<{ token: string; url: string }>) => void;
   'voice:leave': (channelId: string, ack?: Ack) => void;
   'voice:update': (

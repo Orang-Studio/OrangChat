@@ -47,14 +47,19 @@ impl AppError {
     pub fn message(&self) -> String {
         self.to_string()
     }
+
+    pub fn public_message(&self) -> String {
+        if let AppError::Internal(detail) = self {
+            tracing::error!("request failed: {detail}");
+            return "Internal server error".into();
+        }
+        self.to_string()
+    }
 }
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
-        if let AppError::Internal(ref msg) = self {
-            tracing::error!("request failed: {msg}");
-        }
-        let mut body = json!({ "error": self.to_string() });
+        let mut body = json!({ "error": self.public_message() });
         if let AppError::TwoFactorRequired(_) = self {
             body["code"] = json!("2fa_required");
         }

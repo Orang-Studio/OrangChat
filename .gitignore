@@ -1,54 +1,40 @@
-# Dependencies
 node_modules/
 .pnpm-store/
-
-# Build output
 dist/
 build/
 *.tsbuildinfo
-
-# Rust
+test-results/
+playwright-report/
 target/
-
-# Android
 .gradle/
 local.properties
 .cxx/
 captures/
 sentry.properties
-
-# Env & secrets
 .env
-.env.local
-.env.*.local
+.env.*
 !.env.example
-
-# Prisma
+*.pem
+*.key
+id_rsa*
+*.jks
+*.p12
+credentials.json
+service-account.json
+.aws/
+.netrc
+secrets.yaml
 packages/server/prisma/*.db
-
-# Logs
 *.log
 npm-debug.log*
 pnpm-debug.log*
-
-# Editor / OS
-.DS_Store
-.idea/
 .vscode/*
 !.vscode/extensions.json
-
-# Uploads (local dev)
-uploads/
+/uploads/
 .claude/
-
-# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
-
-# Game-presence artwork: ~50MB of tiles derived from Steam/Wikipedia by
-# packages/shared/scripts/fetch-game-art.py. Regenerated at deploy time.
-packages/client/public/games/
-
-# graphify knowledge graph - regenerated from the source, not source itself
+platforms/web/public/games/
 graphify-out/
+.text

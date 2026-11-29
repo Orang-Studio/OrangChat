@@ -26,6 +26,8 @@ import {
   encodeMessagePayload,
   openFile,
   sealFile,
+  openVault,
+  sealVault,
   encodeContactVerifyQr,
   encodeDeviceTransferInviteQr,
   encodeDeviceTransferQr,
@@ -142,6 +144,8 @@ describe('domain separation', () => {
       pairSas: 'orangchat/pair-sas/v1',
       transferBundle: 'orangchat/transfer-bundle/v1',
       attachment: 'orangchat/attachment/v1',
+      storageKey: 'orangchat/storage-key/v1',
+      vault: 'orangchat/vault/v1',
     });
   });
 
@@ -300,6 +304,16 @@ describe('sealing and opening', () => {
     const a = toHex(messageAad({ ...ctx, senderDeviceId: 'devA' }));
     const b = toHex(messageAad({ ...ctx, senderDeviceId: 'devB' }));
     expect(a).not.toBe(b);
+  });
+});
+
+describe('vault', () => {
+  it('opens only under the same key id and name', async () => {
+    const key = randomBytes(32);
+    const sealed = await sealVault(key, 'k1', 'favorite-gifs', new TextEncoder().encode('hi'));
+    expect(new TextDecoder().decode(await openVault(key, 'k1', 'favorite-gifs', sealed))).toBe('hi');
+    await expect(openVault(key, 'k1', 'drafts', sealed)).rejects.toThrow();
+    await expect(openVault(key, 'k2', 'favorite-gifs', sealed)).rejects.toThrow();
   });
 });
 
@@ -592,9 +606,6 @@ describe('pairing SAS', () => {
   });
 });
 
-// Three QR codes now exist in the product and they look identical. One of them
-// authorises a new device, so a scanner that accepts the wrong kind is how "scan
-// this to add me" eventually gets someone to scan a transfer code.
 describe('QR type tags', () => {
   const transfer = {
     transferId: 'a'.repeat(32),
@@ -686,8 +697,6 @@ describe('message payloads', () => {
     expect(decodeMessagePayload(encodeMessagePayload(payload))).toMatchObject(payload);
   });
 
-  // Messages sealed before the payload format existed are bare UTF-8. Failing on
-  // them would turn readable history into a wall of errors.
   it('reads a pre-payload message as its own text', () => {
     const decoded = decodeMessagePayload(new TextEncoder().encode('just text'));
     expect(decoded.text).toBe('just text');
@@ -711,8 +720,6 @@ describe('head gossip', () => {
     expect(checkGossipedHead({ userId: 'u', seq: 1, entryHash: 'aGVhZDE=' }, known)).toBe('agrees');
   });
 
-  // The equivocation case: the sender was shown a different log at a sequence
-  // this device has already committed to.
   it('calls a different hash at a known sequence a fork', () => {
     expect(checkGossipedHead({ userId: 'u', seq: 1, entryHash: 'b3RoZXI=' }, known)).toBe('fork');
   });
@@ -754,10 +761,6 @@ describe('base64 helpers', () => {
 });
 
 describe('system notices', () => {
-  // The kind is a wire value the server stores on the message, so it is a
-  // contract in the same way the text used to be - except a client cannot write
-  // one. Append-only: a stored kind is what history renders from. The Android
-  // copy lives in android/.../feature/chat/SystemNotices.kt.
   it('pins the kinds', () => {
     expect(SYSTEM_NOTICE_KINDS).toEqual([
       'strictDisabled',
@@ -768,6 +771,7 @@ describe('system notices', () => {
       'iconChanged',
       'iconRemoved',
       'call',
+      'keysErased',
     ]);
   });
 
@@ -775,7 +779,6 @@ describe('system notices', () => {
     for (const kind of SYSTEM_NOTICE_KINDS) {
       expect(systemNoticeKind({ systemNotice: kind })).toBe(kind);
     }
-    // The whole point of the field: typing the sentence is just a message.
     expect(systemNoticeKind({ systemNotice: null })).toBeNull();
     expect(systemNoticeKind({})).toBeNull();
   });
@@ -792,7 +795,6 @@ describe('system notices', () => {
     expect(describeSystemNotice('keyReset', 'Ada')).toBe(
       'Ada started a new encryption key for this conversation.',
     );
-    // A call is a card, not a sentence.
     expect(describeSystemNotice('call', 'Ada')).toBeNull();
   });
 
@@ -807,7 +809,10 @@ describe('system notices', () => {
       durationSec: 245,
       missed: false,
     };
-    expect(callNotice({ systemNotice: 'call', systemData: data })).toEqual(data);
+    expect(callNotice({ systemNotice: 'call', systemData: data })).toEqual({
+      ...data,
+      participants: ['u1', 'u2'],
+    });
     expect(callNotice({ systemNotice: 'call', systemData: { video: true } })).toBeNull();
     expect(callNotice({ systemNotice: 'keyReset', systemData: data })).toBeNull();
   });

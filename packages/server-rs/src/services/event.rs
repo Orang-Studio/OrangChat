@@ -1,4 +1,3 @@
-
 use chrono::NaiveDateTime;
 
 use crate::error::{AppError, AppResult};
@@ -59,9 +58,9 @@ pub async fn list_events(
     server_id: &str,
     user_id: &str,
 ) -> AppResult<Vec<ScheduledEventRow>> {
-    let rows = sqlx::query_as::<_, ScheduledEventRow>(&format!(
+    let rows = sqlx::query_as::<_, ScheduledEventRow>(sqlx::AssertSqlSafe(format!(
         r#"{SELECT} WHERE e."serverId" = $2 ORDER BY e."startsAt" ASC"#
-    ))
+    )))
     .bind(user_id)
     .bind(server_id)
     .fetch_all(&state.pool)
@@ -74,7 +73,9 @@ pub async fn get_event(
     event_id: &str,
     user_id: &str,
 ) -> AppResult<ScheduledEventRow> {
-    sqlx::query_as::<_, ScheduledEventRow>(&format!(r#"{SELECT} WHERE e.id = $2"#))
+    sqlx::query_as::<_, ScheduledEventRow>(sqlx::AssertSqlSafe(format!(
+        r#"{SELECT} WHERE e.id = $2"#
+    )))
         .bind(user_id)
         .bind(event_id)
         .fetch_optional(&state.pool)

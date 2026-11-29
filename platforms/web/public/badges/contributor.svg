@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none">
+  <defs>
+    <linearGradient id="contrib-bg" x1="3" y1="2" x2="21" y2="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde047" />
+      <stop offset="48%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#b45309" />
+    </linearGradient>
+    <linearGradient id="contrib-rim" x1="12" y1="2" x2="12" y2="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#92400e" stop-opacity="0.7" />
+    </linearGradient>
+  </defs>
+  <path
+    d="M8.1 2.2h7.8l5.9 5.9v7.8l-5.9 5.9H8.1l-5.9-5.9V8.1l5.9-5.9z"
+    fill="url(#contrib-bg)"
+    stroke="#451a03"
+    stroke-opacity="0.34"
+    stroke-width="0.9"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M8.6 3.3h6.8l5.3 5.3v6.8l-5.3 5.3H8.6l-5.3-5.3V8.6l5.3-5.3z"
+    stroke="url(#contrib-rim)"
+    stroke-width="0.85"
+    stroke-linejoin="round"
+  />
+  <g stroke="#78350f" stroke-opacity="0.38" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 0.7)">
+    <path d="M8.8 9.2v5.6" />
+    <path d="M8.8 9.4c0 2.6 1.7 3.6 4.5 3.6h1" />
+  </g>
+  <path d="M8.8 9.2v5.6" stroke="#ffffff" stroke-width="1.85" stroke-linecap="round" />
+  <path d="M8.8 9.4c0 2.6 1.7 3.6 4.5 3.6h.8" stroke="#ffffff" stroke-width="1.85" stroke-linecap="round" />
+  <circle cx="8.8" cy="7.6" r="1.95" fill="#ffffff" stroke="#b45309" stroke-width="0.6" />
+  <circle cx="8.8" cy="16.4" r="1.95" fill="#ffffff" stroke="#b45309" stroke-width="0.6" />
+  <circle cx="15.5" cy="13" r="1.95" fill="#ffffff" stroke="#b45309" stroke-width="0.6" />
+</svg>

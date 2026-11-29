@@ -10,7 +10,6 @@ export class OrangChatApiError extends Error {
   }
 }
 
-
 export class Rest {
   constructor(
     private readonly baseUrl: string,
@@ -21,8 +20,6 @@ export class Rest {
     const res = await fetch(`${this.baseUrl}${path}`, {
       method,
       headers: {
-        // `Bot`, not `Bearer`: the scheme states which credential is being
-        // presented rather than leaving the server to guess from its shape.
         Authorization: `Bot ${this.token}`,
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
@@ -30,15 +27,12 @@ export class Rest {
     });
 
     if (!res.ok) {
-      // Errors come back as `{ error }`, but a proxy or a crash can produce
-      // something else entirely - never let that surface as a JSON parse error.
       const text = await res.text().catch(() => '');
       let message = text || res.statusText;
       try {
         const parsed = JSON.parse(text) as { error?: string };
         if (parsed.error) message = parsed.error;
       } catch {
-        /* not JSON; the raw text is the best we have */
       }
       throw new OrangChatApiError(res.status, message);
     }
@@ -47,10 +41,6 @@ export class Rest {
     return (await res.json()) as T;
   }
 
-  /**
-   * The bot's own account. Not `/auth/me` - that belongs to the human account
-   * surface and refuses bot tokens outright.
-   */
   me(): Promise<User> {
     return this.request<User>('GET', '/bot/me');
   }

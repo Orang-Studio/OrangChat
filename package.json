@@ -1,27 +1,28 @@
 {
   "name": "orangchat",
   "private": true,
-  "version": "0.0.0",
-  "description": "OrangChat - a Discord-like real-time messaging platform",
-  "engines": {
-    "node": ">=20"
-  },
-  "packageManager": "pnpm@9.15.0",
+  "version": "1.5.0",
+  "description": "OrangChat - privacy based, free messaging platform",
+  "engines": {"node": "^22.18.0 || ^24.11.0 || >=26.0.0"},
+  "packageManager": "pnpm@12.23.0",
   "scripts": {
     "dev": "pnpm --parallel --filter \"@orangchat/*\" dev",
     "dev:server": "cargo run --manifest-path packages/server-rs/Cargo.toml",
     "build:server": "cargo build --release --manifest-path packages/server-rs/Cargo.toml",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
-    "lint": "pnpm -r lint",
-    "format": "prettier --write \"packages/**/src/**/*.{ts,tsx,json}\"",
+    "typecheck:tsc": "pnpm -r typecheck:tsc",
+    "lint": "pnpm -r typecheck",
+    "format": "prettier --write \"{packages,platforms}/**/src/**/*.{ts,tsx,json}\"",
     "db:up": "docker compose up -d postgres redis",
     "db:down": "docker compose down",
-    "db:migrate": "pnpm dlx prisma@6.19.3 migrate deploy --schema ./prisma/schema.prisma",
-    "db:studio": "pnpm dlx prisma@6.19.3 studio --schema ./prisma/schema.prisma"
+    "db:migrate": "prisma migrate deploy",
+    "db:studio": "prisma studio"
   },
   "devDependencies": {
-    "prettier": "^3.4.2",
-    "typescript": "^5.7.2"
+    "@typescript/native-preview": "^7.0.0-dev.20260707.2",
+    "prisma": "^7.10.1",
+    "prettier": "^3.10.1",
+    "typescript": "^7.0.2"
   }
 }

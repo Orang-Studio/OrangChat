@@ -1,18 +1,15 @@
-
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use serde_json::{json, Value};
-
 use crate::dto::{to_conversation, ConversationDto};
 use crate::error::{AppError, AppResult};
 use crate::http::{bad_request, AuthUser};
 use crate::models::{ChannelRow, UserRow};
 use crate::services::{dm, message, presence, rate_limit};
 use crate::state::AppState;
-
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/dms", get(list_dms).post(create_dm))
@@ -148,6 +145,12 @@ async fn create_dm(
                 .io()
                 .to(format!("user:{pid}"))
                 .join(format!("channel:{id}"));
+            if created {
+                let _ = state
+                    .io()
+                    .to(format!("user:{pid}"))
+                    .emit("dm:created", &conversation);
+            }
         }
     }
 
@@ -186,6 +189,10 @@ async fn add_participants(
             .io()
             .to(format!("user:{uid}"))
             .join(format!("channel:{channel_id}"));
+        let _ = state
+            .io()
+            .to(format!("user:{uid}"))
+            .emit("dm:updated", &conversation);
     }
     Ok(Json(conversation))
 }

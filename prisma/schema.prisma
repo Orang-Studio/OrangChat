@@ -3,7 +3,6 @@ generator client {
 }
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 model User {
   id                   String   @id @default(cuid())
@@ -16,56 +15,37 @@ model User {
   bio                  String?
   bannerUrl            String?
   accentColor          Int?
+  nameColor            Int?
+  nameColorEnd         Int?
+  nameFont             String?
   pronouns             String?
   customCss            String?
   profileCss           String?
   profileWidgets       Json     @default("[]")
   profileFields        Json     @default("{}")
-  /// Replaces the OrangChat mark on this user's own clients (favicon, in-app
-  /// branding, Electron window/tray icon). Self-only - never on the public DTO.
   appIconUrl           String?
-  dmPrivacy            String   @default("everyone") // "everyone" | "friends" | "none"
-  friendRequestPrivacy String   @default("everyone") // "everyone" | "mutual" | "none"
+  dmPrivacy            String   @default("everyone")
+  friendRequestPrivacy String   @default("everyone")
   typingIndicators     Boolean  @default(true)
-  /// Which friend events raise a notification. Coming-online is opt-in: it
-  /// fires for every friend on every app launch.
+  typingText           String?
   notifyFriendRequests Boolean  @default(true)
   notifyFriendAccepted Boolean  @default(true)
   notifyFriendOnline   Boolean  @default(false)
-  /// "Require verification before messaging anyone new" (docs/E2EE.md §6.5).
-  /// A per-user policy that only ever blocks this account's own sending; it
-  /// never mutates anybody else's settings.
   e2eeStrict           Boolean  @default(false)
-  /// "Display the game you're playing". Off by default: detecting a game means
-  /// the desktop client reading the process list, which must be a choice rather
-  /// than something that starts happening because an update shipped.
   gameActivity         Boolean  @default(false)
   totpSecret           String? // base32 secret
   totpEnabled          Boolean  @default(false)
+  reviewBypass2fa      Boolean  @default(false)
   emailVerifiedAt      DateTime?
   emailVerifications   EmailVerification[]
   emailLoginCodes      EmailLoginCode[]
-  /// Awarded profile badges, as catalog slugs (see services::badge). Denormalized
-  /// onto the user so every `SELECT * FROM "User"` already carries them.
   badges               String[] @default([])
-  /// Set while the account is in lockdown: no new sign-ins, no new DMs, no
-  /// friend requests. Lifted by the owner from a session that survived it.
   lockdownAt           DateTime?
-  /// A bot account. Bots are User rows rather than their own table because
-  /// authorship, membership, roles and permissions all key on User - a separate
-  /// table would need a parallel nullable column on every one of them. A bot has
-  /// no password, an undeliverable synthetic email, and `emailVerifiedAt` set at
-  /// creation (the auth extractor rejects unverified accounts outright).
   isBot                Boolean  @default(false)
-  /// The human who created this bot, on bot rows only. Deleting the owner takes
-  /// their bots with them - an ownerless bot answers to nobody.
   ownerId              String?
   owner                User?    @relation("BotOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   bots                 User[]   @relation("BotOwner")
   botTokens            BotToken[]
-  /// Set when the account is deleted. The row is kept as a tombstone so the
-  /// user's messages stay readable in other people's conversations; everything
-  /// identifying was scrubbed at deletion. See services::account.
   deletedAt            DateTime?
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
@@ -93,9 +73,14 @@ model User {
   devices                Device[]
   deviceLog              DeviceLogEntry[]
   keyDeletionRequests    KeyDeletionRequest[]
+  storageKeyEnvelopes    StorageKeyEnvelope[]
+  vault                  UserVault[]
   messageReports         MessageReport[]
   passkeys               Passkey[]
   profileFieldTokens     ProfileFieldToken[]
+  blocksMade             UserBlock[]          @relation("BlockOwner")
+  blocksAgainst          UserBlock[]          @relation("BlockTarget")
+  diagnosticReports      DiagnosticReport[]
 }
 
 model EmailVerification {
@@ -136,20 +121,10 @@ model PushSubscription {
   @@index([userId])
 }
 
-/// A bot's API credential. Stored as a SHA-256 hex digest, never in the clear -
-/// the plaintext is shown once at mint and cannot be recovered afterwards.
-///
-/// Deliberately not argon2 (which every other secret here uses): the token is 32
-/// bytes of CSPRNG output rather than a human password, so it is not guessable
-/// and needs no slow KDF - and argon2 at the configured 19 MiB would run on
-/// every single bot API call. The digest exists so a database leak does not hand
-/// over live credentials.
 model BotToken {
   id        String    @id @default(cuid())
   botId     String
   tokenHash String    @unique
-  /// Shown in the developer panel so an owner can tell two tokens apart without
-  /// revealing either: the token's last four characters.
   hint      String
   createdAt DateTime  @default(now())
   lastUsedAt DateTime?
@@ -189,30 +164,12 @@ model Connection {
   @@index([userId])
 }
 
-/// A WebAuthn credential. The private half never leaves the authenticator, so
-/// what is stored here proves nothing on its own - it only verifies signatures.
-///
-/// A passkey outranks TOTP as a second factor and can stand in for the whole
-/// login: the authenticator has already checked the user (biometric or PIN) and
-/// is bound to this origin, which is more than a password plus a code that can
-/// be read aloud over the phone. See services::passkey.
 model Passkey {
   id           String   @id @default(cuid())
   userId       String
-  /// The authenticator's credential id, base64url. Unique across all accounts:
-  /// a discoverable credential is looked up by this alone, before any user is
-  /// known, so a collision would be an ambiguous sign-in.
   credentialId String   @unique
-  /// webauthn-rs's serialised `Passkey`, holding the public key, signature
-  /// counter and transport hints. Opaque here on purpose - the shape belongs to
-  /// the library, and parsing it in SQL would pin us to its version.
   credential   Json
-  /// What the user calls it ("Phone", "YubiKey"). Named at registration from
-  /// the authenticator's own AAGUID where we recognise it, renameable after.
   name         String
-  /// True when the authenticator says the key is synced to a cloud keychain.
-  /// Worth surfacing: a synced key survives a lost phone, a device-bound one
-  /// does not, and that changes whether it is safe to be someone's only one.
   backedUp     Boolean  @default(false)
   createdAt    DateTime @default(now())
   lastUsedAt   DateTime?
@@ -233,7 +190,7 @@ model Friendship {
   id          String   @id @default(cuid())
   requesterId String
   addresseeId String
-  status      String   @default("pending") // "pending" | "accepted"
+  status      String   @default("pending")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   requester User @relation("FriendRequester", fields: [requesterId], references: [id], onDelete: Cascade)
@@ -242,9 +199,20 @@ model Friendship {
   @@index([addresseeId])
 }
 
+model UserBlock {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+  blocker User @relation("BlockOwner", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("BlockTarget", fields: [blockedId], references: [id], onDelete: Cascade)
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
+
 model OAuthAccount {
   id         String   @id @default(cuid())
-  provider   String // "google"
+  provider   String
   providerId String
   userId     String
   createdAt  DateTime @default(now())
@@ -279,7 +247,6 @@ model Server {
   @@index([ownerId])
 }
 
-/// A soundboard clip, playable by anyone in server's voice channels.
 
 model Sound {
   id        String   @id @default(cuid())
@@ -344,11 +311,9 @@ model AuditLog {
   id         String  @id @default(cuid())
   serverId   String
   actorId    String?
-  /// e.g. "role.create", "channel.update", "member.kick"
   action     String
   targetId   String?
   targetType String?
-  /// Shape: { "field": { "old": …, "new": … } }
   changes    Json    @default("{}")
   reason     String?
   createdAt DateTime @default(now())
@@ -394,6 +359,7 @@ model Role {
   position    Int      @default(0)
   hoist       Boolean  @default(false)
   mentionable Boolean  @default(false)
+  icon        String?
   createdAt   DateTime @default(now())
   server      Server       @relation(fields: [serverId], references: [id], onDelete: Cascade)
   memberRoles MemberRole[]
@@ -412,18 +378,11 @@ model MemberRole {
 
 model Channel {
   id               String   @id @default(cuid())
-  serverId         String? // null for dm / group
+  serverId         String?
   name             String?
-  type             String // "text" "voice" "category" "dm" "group_dm"
+  type             String
   topic            String?
-  /// Shared DM chat background, set by any participant (Messenger-style).
-  /// Plaintext like avatars, never E2EE like attachments: the server must be
-  /// able to hand the same image to every participant and to new ones joining
-  /// later, which encrypted per-recipient payloads could not do.
   backgroundUrl    String?
-  /// Group DM icon, set by any participant. Plaintext like an avatar, for the
-  /// same reason as backgroundUrl: everyone in the group, including people who
-  /// join later, has to be handed the same picture.
   iconUrl          String?
   position         Int      @default(0)
   parentCategoryId String?
@@ -477,15 +436,7 @@ model ChannelParticipant {
   channelId String
   userId    String
   joinedAt  DateTime @default(now())
-  /// When this user closed a one-to-one DM. Membership is kept so the history
-  /// and delivery survive; the conversation is simply not listed until a new
-  /// message arrives, which clears this. Group DMs delete the row instead.
   hiddenAt  DateTime?
-  /// This user's "verify before messaging" rule for this conversation; null
-  /// follows their global `e2eeStrict`. The rule is enforced on their own
-  /// device - the server holds it so that turning it on or off is an action
-  /// the server carried out, and can therefore announce as a system notice
-  /// the other side can trust. No key material is involved either way.
   e2eeStrict Boolean?
   channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -498,20 +449,7 @@ model Message {
   channelId   String
   authorId    String
   content     String
-  /// Set only by the server, and only from an action it carried out itself:
-  /// "strictEnabled" | "strictDisabled" | "keyReset" | "backgroundChanged" |
-  /// "backgroundRemoved". Clients draw any message carrying one as a notice
-  /// about the conversation rather than as a line its author typed. Never
-  /// accepted on a client's send - that is the whole point of the column,
-  /// because recognising a notice by its text let anyone forge one by typing
-  /// the sentence. `authorId` stays the person whose action it was, so a
-  /// notice can still say who did it.
   systemNotice String?
-  /// Whatever the notice needs beyond its own name, for the kinds that are a
-  /// live card rather than one sentence. A "call" carries who is on it, when it
-  /// started, and - once it is over - how long it lasted, and the server edits
-  /// this row as the call progresses. Plaintext, like `systemNotice`: it is
-  /// metadata the server already has, never anything a person typed.
   systemData  Json?
   ciphertext  Bytes?
   encEpoch    Int?
@@ -522,10 +460,6 @@ model Message {
   attachments Json      @default("[]")
   pinned      Boolean   @default(false)
   pinnedAt    DateTime?
-  /// Stored generated tsvector backing server-channel search. Declared only so
-  /// Prisma sees no drift - it is maintained by Postgres, never written here,
-  /// and `migrate dev` would recreate it as a plain column. Its real definition
-  /// lives in 20260730120000_message_search_fts.
   searchVector Unsupported("tsvector")?
   channel   Channel    @relation(fields: [channelId], references: [id], onDelete: Cascade)
   author    User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
@@ -536,9 +470,6 @@ model Message {
   @@index([authorId])
 }
 
-/// A recipient-created abuse report. For E2EE messages `plaintext` is accepted
-/// only after the server opens the original ciphertext with a deliberately
-/// disclosed one-message key and verifies the sender-device signature.
 model MessageReport {
   id             String   @id @default(cuid())
   messageId      String
@@ -559,6 +490,23 @@ model MessageReport {
   @@index([authorId, createdAt])
 }
 
+model DiagnosticReport {
+  id            String   @id @default(cuid())
+  userId        String?
+  kind          String
+  message       String
+  stackTrace    String?
+  details       String?
+  appVersion    String
+  osVersion     String
+  deviceModel   String
+  screenshotUrl String?
+  createdAt     DateTime @default(now())
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  @@index([createdAt])
+  @@index([kind, createdAt])
+}
+
 model PendingAttachment {
   id           String    @id @default(cuid())
   uploaderId   String
@@ -568,13 +516,13 @@ model PendingAttachment {
   size         Int
   width        Int?
   height       Int?
-  /// Seconds, for audio and video. Captured by the sender's client at upload.
   duration     Float?
-  /// Still image (first frame) for video, so receivers preview without the file.
   thumbnailUrl String?
+  thumbhash    String?
   storage      String
   flagged      Boolean   @default(false)
   expiresAt    DateTime?
+  vault        Boolean   @default(false)
   createdAt    DateTime  @default(now())
   uploader User @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
   @@index([uploaderId])
@@ -609,7 +557,7 @@ model Device {
   id               String    @id @default(cuid())
   userId           String
   name             String
-  platform         String // "web" | "android" | "desktop"
+  platform         String
   ikSigPub         Bytes
   ikDhPub          Bytes
   bundleSig        Bytes
@@ -620,26 +568,44 @@ model Device {
   revokedAt        DateTime?
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   keyEnvelopes KeyEnvelope[]
+  storageKey   StorageKeyEnvelope?
   @@index([userId])
 }
 
-/// A standing request to wipe an account's encryption identity, for the one case
-/// the protocol cannot solve: every device holding the key is gone, so no
-/// signature that could revoke them exists. Deliberately slow and loud - the
-/// same request from somebody who stole the password ends with the real owner
-/// reading about it while there is still time to stop it.
+model StorageKeyEnvelope {
+  deviceId     String   @id
+  userId       String
+  keyId        String
+  createdBy    String
+  ephemeralPub String
+  wrapNonce    String
+  wrapped      String
+  signature    String
+  createdAt    DateTime @default(now())
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  device Device @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
+model UserVault {
+  userId    String
+  name      String
+  keyId     String
+  data      String
+  version   Int      @default(1)
+  updatedAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, name])
+}
+
 model KeyDeletionRequest {
   id          String    @id @default(cuid())
   userId      String
   requestedAt DateTime  @default(now())
-  /// Not before this instant, and only if no keyed device checked in meanwhile.
   executeAfter DateTime
-  /// SHA-256 of the cancel token; the raw value only ever exists in the email.
   cancelTokenHash String @unique
   requestedIp String?
   cancelledAt DateTime?
-  /// Set when a device holding the key checked in during the wait, which is the
-  /// account answering for itself: somebody still has it, so nothing is wiped.
   abortedAt   DateTime?
   executedAt  DateTime?
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -651,7 +617,7 @@ model DeviceLogEntry {
   id        String   @id @default(cuid())
   userId    String
   seq       Int
-  kind      String // "genesis" | "add-device" | "revoke"
+  kind      String
   payload   Bytes
   entryHash Bytes
   prevHash  Bytes?

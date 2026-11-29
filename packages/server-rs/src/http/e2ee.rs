@@ -3,14 +3,11 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::{json, Value};
-
 use crate::error::{AppError, AppResult};
 use crate::http::{bad_request, AuthUser, ClientIp};
 use crate::http::auth::{store_email_login_code, verify_email_login_code};
 use crate::models::UserRow;
-use crate::services::{
-    channel, e2ee, email, key_deletion, push, rate_limit, system_message, totp,
-};
+use crate::services::{channel, e2ee, email, key_deletion, push, rate_limit, system_message, totp,};
 use crate::state::AppState;
 
 pub fn routes() -> Router<AppState> {

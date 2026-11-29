@@ -1,9 +1,7 @@
-
 use axum::extract::{Path, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde_json::{json, Value};
-
 use crate::error::{AppError, AppResult};
 use crate::http::{bad_request, AuthUser};
 use crate::services::bot;

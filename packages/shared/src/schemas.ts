@@ -36,6 +36,9 @@ export const updateProfileSchema = z
     bio: z.string().max(4000).nullable().optional(),
     bannerUrl: z.string().url().nullable().optional(),
     accentColor: z.number().int().min(0).max(0xffffff).nullable().optional(),
+    nameColor: z.number().int().min(0).max(0xffffff).nullable().optional(),
+  nameColorEnd: z.number().int().min(0).max(0xffffff).nullable().optional(),
+    nameFont: z.string().max(64).nullable().optional(),
     pronouns: z.string().max(40).nullable().optional(),
     customCss: z.string().max(100_000).nullable().optional(),
     appIconUrl: z.string().nullable().optional(),
@@ -54,11 +57,13 @@ export const updateProfileSchema = z
     dmPrivacy: dmPrivacySchema.optional(),
     friendRequestPrivacy: friendRequestPrivacySchema.optional(),
     typingIndicators: z.boolean().optional(),
+    typingText: z.string().trim().max(20).nullable().optional(),
     notifyFriendRequests: z.boolean().optional(),
     notifyFriendAccepted: z.boolean().optional(),
     notifyFriendOnline: z.boolean().optional(),
     e2eeStrict: z.boolean().optional(),
     gameActivity: z.boolean().optional(),
+    communityTagServerId: z.string().nullable().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, { message: 'No fields to update' });
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
@@ -73,6 +78,10 @@ export const updateServerSchema = z
     name: z.string().min(1).max(100).optional(),
     iconUrl: z.string().url().nullable().optional(),
     description: z.string().max(1024).nullable().optional(),
+    vanityCode: z.string().nullable().optional(),
+    communityTag: z.string().max(4).nullable().optional(),
+    communityTagIcon: z.string().nullable().optional(),
+    communityTagColor: z.number().int().min(0).max(0xffffff).nullable().optional(),
   })
   .refine((data) => Object.keys(data).length > 0, { message: 'No fields to update' });
 export type UpdateServerInput = z.infer<typeof updateServerSchema>;
@@ -84,31 +93,11 @@ export const createChannelSchema = z.object({
   parentCategoryId: z.string().optional(),
 });
 export type CreateChannelInput = z.infer<typeof createChannelSchema>;
-export const updateNicknameSchema = z.object({
-  nickname: z.string().max(32).nullable(),
-});
-export const overwriteTypeSchema = z.enum(['role', 'member']);
-export const sendMessageSchema = z.object({
-  content: z.string().max(4000),
-  replyToId: z.string().optional(),
-  attachmentIds: z.array(z.string()).max(10).optional(),
-  spoilerAttachmentIds: z.array(z.string()).max(10).optional(),
-});
-export const editMessageSchema = z.object({
-  content: z.string().max(4000),
-});
-export const messageHistoryQuerySchema = z.object({
-  before: z.string().optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
-});
-export const reactionSchema = z.object({
-  messageId: z.string(),
-  emoji: z.string().min(1).max(64),
-});
 export const createRoleSchema = z.object({
   name: z.string().min(1).max(100),
   color: z.number().int().min(0).max(0xffffff).optional(),
   permissions: z.string().regex(/^\d+$/).optional(),
+  icon: z.string().nullable().optional(),
 });
 export type CreateRoleInput = z.infer<typeof createRoleSchema>;
 
@@ -117,6 +106,7 @@ export const updateRoleSchema = z.object({
   color: z.number().int().min(0).max(0xffffff).optional(),
   permissions: z.string().regex(/^\d+$/).optional(),
   position: z.number().int().min(1).optional(),
+  icon: z.string().nullable().optional(),
 });
 export type UpdateRoleInput = z.infer<typeof updateRoleSchema>;
 export const createInviteSchema = z.object({

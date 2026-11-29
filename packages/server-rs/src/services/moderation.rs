@@ -1,8 +1,7 @@
-
 use crate::error::{AppError, AppResult};
 use crate::ids::cuid;
 use crate::models::{BanRow, UserRow};
-use crate::services::membership;
+use crate::services::{membership, user};
 use crate::state::AppState;
 
 async fn assert_targetable(
@@ -51,6 +50,19 @@ pub async fn kick_member(
         .bind(target_user_id)
         .execute(&state.pool)
         .await?;
+    if let Some(updated) = sqlx::query_as::<_, UserRow>(
+        r#"UPDATE "User"
+           SET "communityTagServerId" = NULL, "communityTag" = NULL, "updatedAt" = now()
+           WHERE id = $1 AND "communityTagServerId" = $2
+           RETURNING *"#,
+    )
+    .bind(target_user_id)
+    .bind(server_id)
+    .fetch_optional(&state.pool)
+    .await?
+    {
+        user::broadcast_user_updated(state, &updated).await;
+    }
     Ok(())
 }
 
@@ -81,7 +93,20 @@ pub async fn ban_member(
         .bind(target_user_id)
         .execute(&mut *tx)
         .await?;
+    let cleared_user: Option<UserRow> = sqlx::query_as(
+        r#"UPDATE "User"
+           SET "communityTagServerId" = NULL, "communityTag" = NULL, "updatedAt" = now()
+           WHERE id = $1 AND "communityTagServerId" = $2
+           RETURNING *"#,
+    )
+    .bind(target_user_id)
+    .bind(server_id)
+    .fetch_optional(&mut *tx)
+    .await?;
     tx.commit().await?;
+    if let Some(updated) = cleared_user {
+        user::broadcast_user_updated(state, &updated).await;
+    }
     Ok(())
 }
 

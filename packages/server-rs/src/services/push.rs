@@ -1,4 +1,3 @@
-
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use redis::AsyncCommands;
@@ -11,7 +10,8 @@ use web_push::{
 };
 
 use crate::config::Config;
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
+use crate::http::link_previews::public_client_builder;
 use crate::services::presence;
 use crate::state::AppState;
 
@@ -68,12 +68,10 @@ pub enum PushKind {
     Security,
 }
 
-
 struct WebPush {
     private_key: String,
     subject: String,
 }
-
 
 #[derive(Debug, Deserialize)]
 struct ServiceAccount {
@@ -101,7 +99,6 @@ struct Fcm {
     account: ServiceAccount,
     token: RwLock<Option<(String, u64)>>,
 }
-
 
 pub struct Push {
     web: Option<WebPush>,
@@ -142,6 +139,7 @@ impl Push {
             web,
             fcm,
             client: reqwest::Client::builder()
+                .https_only(true)
                 .timeout(Duration::from_secs(10))
                 .build()
                 .unwrap_or_default(),
@@ -182,12 +180,14 @@ fn now_secs() -> u64 {
         .unwrap_or_default()
 }
 
-
 pub async fn save_subscription(
     state: &AppState,
     user_id: &str,
     sub: &NewSubscription,
 ) -> AppResult<()> {
+    if sub.kind == "webpush" {
+        web_push_endpoint(&sub.endpoint)?;
+    }
     sqlx::query(
         r#"
         INSERT INTO "PushSubscription" ("id", "userId", "kind", "endpoint", "p256dh", "auth", "label", "lastSeenAt")
@@ -237,7 +237,6 @@ async fn forget(state: &AppState, id: &str) {
         .execute(&state.pool)
         .await;
 }
-
 
 pub async fn send_to_user(state: &AppState, user_id: &str, payload: &PushPayload) {
     send_to(state, user_id, payload, Audience::Every).await;
@@ -313,6 +312,19 @@ enum Delivery {
     Failed(String),
 }
 
+fn web_push_endpoint(endpoint: &str) -> AppResult<reqwest::Url> {
+    reqwest::Url::parse(endpoint)
+        .ok()
+        .filter(|url| {
+            url.scheme() == "https"
+                && url.host().is_some()
+                && url.port_or_known_default() == Some(443)
+                && url.username().is_empty()
+                && url.password().is_none()
+        })
+        .ok_or_else(|| AppError::BadRequest("Invalid Web Push endpoint".into()))
+}
+
 async fn send_web(push: &Push, sub: &Subscription, payload: &[u8]) -> Result<(), Delivery> {
     let Some(web) = &push.web else {
         return Err(Delivery::Failed("Web Push is not configured".into()));
@@ -321,7 +333,8 @@ async fn send_web(push: &Push, sub: &Subscription, payload: &[u8]) -> Result<(),
         return Err(Delivery::Gone);
     };
 
-    let info = SubscriptionInfo::new(sub.endpoint.clone(), p256dh.clone(), auth.clone());
+    let endpoint = web_push_endpoint(&sub.endpoint).map_err(|_| Delivery::Gone)?;
+    let info = SubscriptionInfo::new(endpoint.to_string(), p256dh.clone(), auth.clone());
 
     let message = (|| {
         let mut sig = VapidSignatureBuilder::from_base64(&web.private_key, &info)?;
@@ -337,10 +350,14 @@ async fn send_web(push: &Push, sub: &Subscription, payload: &[u8]) -> Result<(),
     })()
     .map_err(|e| Delivery::Failed(format!("{e}")))?;
 
-    let mut request = push
-        .client
-        .post(message.endpoint.to_string())
-        .header("TTL", message.ttl);
+    let client = public_client_builder(&endpoint)
+        .await
+        .map_err(|_| Delivery::Failed("Unable to resolve a public Web Push endpoint".into()))?
+        .https_only(true)
+        .timeout(Duration::from_secs(10))
+        .build()
+        .map_err(|e| Delivery::Failed(e.to_string()))?;
+    let mut request = client.post(endpoint).header("TTL", message.ttl);
     if let Some(urgency) = message.urgency {
         request = request.header("Urgency", urgency.to_string());
     }
@@ -360,7 +377,7 @@ async fn send_web(push: &Push, sub: &Subscription, payload: &[u8]) -> Result<(),
     let res = request
         .send()
         .await
-        .map_err(|e| Delivery::Failed(format!("{e}")))?;
+        .map_err(|e| Delivery::Failed(e.without_url().to_string()))?;
 
     let status = res.status();
     if status.is_success() {
@@ -369,8 +386,7 @@ async fn send_web(push: &Push, sub: &Subscription, payload: &[u8]) -> Result<(),
     if status == reqwest::StatusCode::NOT_FOUND || status == reqwest::StatusCode::GONE {
         return Err(Delivery::Gone);
     }
-    let body = res.text().await.unwrap_or_default();
-    Err(Delivery::Failed(format!("{status}: {}", body.trim())))
+    Err(Delivery::Failed(format!("Web Push returned {status}")))
 }
 
 async fn send_fcm(push: &Push, sub: &Subscription, payload: &PushPayload) -> Result<(), Delivery> {
@@ -494,7 +510,6 @@ async fn fcm_access_token(push: &Push, fcm: &Fcm) -> Result<String, String> {
     Ok(token.access_token)
 }
 
-
 fn pending_key(user_id: &str) -> String {
     format!("push:pending:{user_id}")
 }
@@ -514,7 +529,6 @@ async fn clear_pending(state: &AppState, user_id: &str, channel_id: &str) -> boo
         .unwrap_or(0);
     removed > 0
 }
-
 
 const DEFERRED_KEY: &str = "push:deferred:mobile";
 
@@ -583,7 +597,6 @@ pub async fn flush_deferred(state: &AppState) -> AppResult<usize> {
     }
     Ok(sent)
 }
-
 
 #[allow(clippy::too_many_arguments)]
 pub async fn notify_message(

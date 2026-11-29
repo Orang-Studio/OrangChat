@@ -1,7 +1,7 @@
 {
   "code": "en-x-pirate",
   "endonym": "Pirate",
-  "rev": "dca9b944ff3ed405a55c1a5d54c6fd2c8c1157c5",
+  "rev": "c957819c9629f5e653dde01879c91c87a5d597d6",
   "strings": {
     "app_name": "OrangChat",
     "catalog_1_add_this_key_to_your_app_c5c6bb28": "1. Add this key t’ yer app",
@@ -221,7 +221,7 @@
     "catalog_email_changed_to_1_s_2755e486": "Email changed to %1$s.",
     "catalog_email_code_5cb76e8c": "Mail code, matey",
     "catalog_email_me_a_code_cc025d42": "Send me a code by email",
-    "catalog_email_me_a_code_instead_44cc1833": "Send me a code by email instead",
+    "catalog_use_different_methods_06280fea": "Use different methods, matey",
     "catalog_email_password_8973dcae": "Email & secret word",
     "catalog_encrypted_history_keys_are_sent_and_the_aa611cee": "Encrypted history keys are sent and the new device is recorded as authorized.",
     "catalog_encryption_0af149c2": "Encryption",

@@ -1,4 +1,3 @@
-
 use redis::AsyncCommands;
 use reqwest::Url;
 use scraper::{ElementRef, Html, Selector};

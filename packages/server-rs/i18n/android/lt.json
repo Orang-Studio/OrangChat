@@ -1,7 +1,7 @@
 {
   "code": "lt",
   "endonym": "Lietuvių",
-  "rev": "31509e8658b9c9f27241c6138180c6b9dc642f74",
+  "rev": "4ef51933d7c409d55da7e6b4eabd6286c9112c39",
   "strings": {
     "app_name": "OrangChat",
     "catalog_1_add_this_key_to_your_app_c5c6bb28": "1. Pridėkite šį raktą prie savo programos",
@@ -221,7 +221,7 @@
     "catalog_email_changed_to_1_s_2755e486": "El. Paštas pakeistas į %1$s.",
     "catalog_email_code_5cb76e8c": "El. pašto kodas",
     "catalog_email_me_a_code_cc025d42": "Atsiųskite man kodą el. paštu",
-    "catalog_email_me_a_code_instead_44cc1833": "Vietoj to atsiųskite man kodą el. paštu",
+    "catalog_use_different_methods_06280fea": "Naudoti kitus būdus",
     "catalog_email_password_8973dcae": "El. paštas & slaptažodis",
     "catalog_encrypted_history_keys_are_sent_and_the_aa611cee": "Encrypted history keys are sent and the new device is recorded as authorized.",
     "catalog_encryption_0af149c2": "Šifravimas",

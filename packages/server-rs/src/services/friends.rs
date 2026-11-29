@@ -1,4 +1,3 @@
-
 use crate::error::{AppError, AppResult};
 use crate::ids::cuid;
 use crate::models::{FriendJoinRow, UserRow};
@@ -8,13 +7,13 @@ const OTHER_USER_JOIN: &str =
     r#"u.id = CASE WHEN f."requesterId" = $1 THEN f."addresseeId" ELSE f."requesterId" END"#;
 
 pub async fn list_friends(state: &AppState, user_id: &str) -> AppResult<Vec<FriendJoinRow>> {
-    let rows = sqlx::query_as::<_, FriendJoinRow>(&format!(
+    let rows = sqlx::query_as::<_, FriendJoinRow>(sqlx::AssertSqlSafe(format!(
         r#"SELECT f.id AS friendship_id, f."createdAt" AS friendship_created_at, f.status, u.*
            FROM "Friendship" f
            JOIN "User" u ON {OTHER_USER_JOIN}
            WHERE f.status = 'accepted' AND $1 IN (f."requesterId", f."addresseeId")
            ORDER BY u."displayName" ASC"#
-    ))
+    )))
     .bind(user_id)
     .fetch_all(&state.pool)
     .await?;
@@ -60,12 +59,12 @@ async fn fetch_joined(
     user_id: &str,
     friendship_id: &str,
 ) -> AppResult<Option<FriendJoinRow>> {
-    let row = sqlx::query_as::<_, FriendJoinRow>(&format!(
+    let row = sqlx::query_as::<_, FriendJoinRow>(sqlx::AssertSqlSafe(format!(
         r#"SELECT f.id AS friendship_id, f."createdAt" AS friendship_created_at, f.status, u.*
            FROM "Friendship" f
            JOIN "User" u ON {OTHER_USER_JOIN}
            WHERE f.id = $2"#
-    ))
+    )))
     .bind(user_id)
     .bind(friendship_id)
     .fetch_optional(&state.pool)
@@ -130,6 +129,11 @@ pub async fn send_request(
     let target = target.ok_or_else(|| AppError::NotFound("User not found".into()))?;
     if target.id == requester_id {
         return Err(AppError::BadRequest("You cannot add yourself".into()));
+    }
+    if crate::services::block::blocked_between(state, requester_id, &target.id).await? {
+        return Err(AppError::Permission(
+            "This person isn't accepting friend requests".into(),
+        ));
     }
 
     let existing: Option<(String, String, String)> = sqlx::query_as(

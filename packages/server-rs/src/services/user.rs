@@ -1,4 +1,3 @@
-
 use sqlx::QueryBuilder;
 
 use crate::error::{AppError, AppResult};
@@ -18,6 +17,9 @@ pub struct UserPatch {
     pub bio: Option<Option<String>>,
     pub banner_url: Option<Option<String>>,
     pub accent_color: Option<Option<i32>>,
+    pub name_color: Option<Option<i32>>,
+    pub name_color_end: Option<Option<i32>>,
+    pub name_font: Option<Option<String>>,
     pub pronouns: Option<Option<String>>,
     pub custom_css: Option<Option<String>>,
     pub profile_css: Option<Option<String>>,
@@ -26,11 +28,14 @@ pub struct UserPatch {
     pub dm_privacy: Option<String>,
     pub friend_request_privacy: Option<String>,
     pub typing_indicators: Option<bool>,
+    pub typing_text: Option<Option<String>>,
     pub notify_friend_requests: Option<bool>,
     pub notify_friend_accepted: Option<bool>,
     pub notify_friend_online: Option<bool>,
     pub e2ee_strict: Option<bool>,
     pub game_activity: Option<bool>,
+    pub community_tag_server_id: Option<Option<String>>,
+    pub community_tag: Option<Option<serde_json::Value>>,
 }
 
 fn is_wire_form(value: Option<&str>) -> bool {
@@ -137,6 +142,16 @@ pub async fn update_profile(
         sep.push(r#""accentColor" = "#)
             .push_bind_unseparated(accent);
     }
+    if let Some(color) = patch.name_color {
+        sep.push(r#""nameColor" = "#).push_bind_unseparated(color);
+    }
+    if let Some(color) = patch.name_color_end {
+        sep.push(r#""nameColorEnd" = "#)
+            .push_bind_unseparated(color);
+    }
+    if let Some(font) = patch.name_font {
+        sep.push(r#""nameFont" = "#).push_bind_unseparated(font);
+    }
     if let Some(pronouns) = patch.pronouns {
         sep.push(r#"pronouns = "#).push_bind_unseparated(pronouns);
     }
@@ -163,6 +178,9 @@ pub async fn update_profile(
         sep.push(r#""typingIndicators" = "#)
             .push_bind_unseparated(v);
     }
+    if let Some(v) = patch.typing_text {
+        sep.push(r#""typingText" = "#).push_bind_unseparated(v);
+    }
     if let Some(v) = patch.notify_friend_requests {
         sep.push(r#""notifyFriendRequests" = "#)
             .push_bind_unseparated(v);
@@ -180,6 +198,13 @@ pub async fn update_profile(
     }
     if let Some(v) = patch.game_activity {
         sep.push(r#""gameActivity" = "#).push_bind_unseparated(v);
+    }
+    if let Some(v) = patch.community_tag_server_id {
+        sep.push(r#""communityTagServerId" = "#)
+            .push_bind_unseparated(v);
+    }
+    if let Some(v) = patch.community_tag {
+        sep.push(r#""communityTag" = "#).push_bind_unseparated(v);
     }
     sep.push(r#""updatedAt" = now()"#);
     qb.push(r#" WHERE id = "#)
@@ -228,6 +253,19 @@ pub async fn get_profile_audience_rooms(state: &AppState, user_id: &str) -> AppR
     rooms.sort();
     rooms.dedup();
     Ok(rooms)
+}
+
+pub async fn broadcast_user_updated(state: &AppState, user_row: &UserRow) {
+    let Some(io) = state.try_io() else {
+        return;
+    };
+    let Ok(rooms) = get_profile_audience_rooms(state, &user_row.id).await else {
+        return;
+    };
+    let public = crate::dto::to_user(user_row);
+    for room in rooms {
+        let _ = io.to(room).emit("user:updated", &public);
+    }
 }
 
 fn to_username_base(input: &str) -> String {
@@ -294,24 +332,11 @@ pub async fn find_or_create_oauth_user(
                 .bind(email)
                 .fetch_optional(&state.pool)
                 .await?;
-        if let Some(user) = by_email {
-            sqlx::query(
-                r#"INSERT INTO "OAuthAccount" (id, provider, "providerId", "userId")
-                   VALUES ($1, $2, $3, $4)"#,
-            )
-            .bind(cuid())
-            .bind(&profile.provider)
-            .bind(&profile.provider_id)
-            .bind(&user.id)
-            .execute(&state.pool)
-            .await?;
-            let user: UserRow = sqlx::query_as(
-                r#"UPDATE "User" SET "emailVerifiedAt" = COALESCE("emailVerifiedAt", now()) WHERE id = $1 RETURNING *"#,
-            )
-            .bind(&user.id)
-            .fetch_one(&state.pool)
-            .await?;
-            return Ok(user);
+        if by_email.is_some() {
+            return Err(AppError::Conflict(
+                "An account with this email already exists. Sign in and link this provider from account settings."
+                    .into(),
+            ));
         }
     }
 

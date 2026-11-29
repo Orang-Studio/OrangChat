@@ -1,0 +1,101 @@
+import type { Attachment, Message, MessagePayload } from '@orangchat/shared';
+import { rememberSealedAttachments, sealedAttachmentsOf } from './attachments';
+import { forgetMessage, recallMessage, rememberMessage } from './cache';
+import { open } from './conversation';
+import { noteEpoch } from './store';
+
+const UNREADABLE = "This message can't be read on this device.";
+const TAMPERED = 'This message failed its authenticity check and was not shown.';
+
+export function isUnreadable(message: Message): boolean {
+  return !!message.ciphertext && (message.content === UNREADABLE || message.content === TAMPERED);
+}
+
+function isTamper(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : '';
+  return (
+    message.includes('signature') ||
+    message.includes('authenticity') ||
+    message.includes("not on the sender's account") ||
+    message.includes('does not belong to its author') ||
+    error instanceof DOMException
+  );
+}
+
+function attachmentsFrom(payload: MessagePayload, server: Attachment[]): Attachment[] {
+  const refs = payload.attachments ?? [];
+  if (refs.length === 0) return server;
+  return refs.map((ref) => {
+    const row = server.find((a) => a.id === ref.attachmentId);
+    return {
+      id: ref.attachmentId,
+      url: row?.url ?? `/attachments/${ref.attachmentId}`,
+      filename: ref.filename,
+      contentType: ref.contentType,
+      size: ref.size,
+      ...(ref.duration === undefined ? {} : { duration: ref.duration }),
+      ...(ref.width === undefined ? {} : { width: ref.width }),
+      ...(ref.height === undefined ? {} : { height: ref.height }),
+      ...(ref.spoiler ? { spoiler: true } : {}),
+      ...(row?.storage ? { storage: row.storage } : {}),
+      ...(row?.expiresAt ? { expiresAt: row.expiresAt } : {}),
+    } satisfies Attachment;
+  });
+}
+
+function applyPayload(message: Message, payload: MessagePayload): Message {
+  rememberSealedAttachments(payload.attachments);
+  return {
+    ...message,
+    content: payload.text,
+    attachments: attachmentsFrom(payload, message.attachments),
+    ...(payload.sentAt ? { createdAt: payload.sentAt } : {}),
+    ...(payload.replyTo !== undefined && payload.replyTo !== null
+      ? { replyToId: payload.replyTo }
+      : {}),
+  };
+}
+
+export async function decryptMessage(channelId: string, message: Message): Promise<Message> {
+  if (!message.ciphertext) return message;
+  if (message.encEpoch) noteEpoch(channelId, message.encEpoch);
+
+  const cached = await recallMessage(message.id);
+  if (cached) {
+    rememberSealedAttachments(cached.attachments);
+    return applyPayload(message, {
+      v: 1,
+      text: cached.text,
+      sentAt: cached.sentAt,
+      clientId: '',
+      replyTo: cached.replyTo,
+      attachments: cached.attachments,
+    });
+  }
+
+  try {
+    const payload = await open(channelId, message);
+    await rememberMessage(
+      channelId,
+      { id: message.id, authorId: message.author.id, createdAt: message.createdAt },
+      payload,
+    );
+    return applyPayload(message, payload);
+  } catch (error) {
+    return { ...message, content: isTamper(error) ? TAMPERED : UNREADABLE };
+  }
+}
+
+export async function decryptMessages(
+  channelId: string,
+  messages: readonly Message[],
+): Promise<Message[]> {
+  if (!messages.some((m) => m.ciphertext)) return [...messages];
+  return Promise.all(messages.map((message) => decryptMessage(channelId, message)));
+}
+
+export function forgetDecrypted(messageId: string): void {
+  void forgetMessage(messageId);
+}
+
+export { sealedAttachmentsOf };

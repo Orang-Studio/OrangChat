@@ -1,6 +1,5 @@
-
 use base64::Engine;
-use rand::RngCore;
+use rand::Rng;
 use sha2::{Digest, Sha256};
 
 use crate::error::{AppError, AppResult};
@@ -33,7 +32,7 @@ fn hash_token(token: &str) -> String {
 
 fn generate_token(bot_id: &str) -> String {
     let mut secret = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut secret);
+    rand::rng().fill_bytes(&mut secret);
     let engine = base64::engine::general_purpose::URL_SAFE_NO_PAD;
     format!("{}.{}", engine.encode(bot_id), engine.encode(secret))
 }
@@ -371,6 +370,7 @@ pub async fn invite_to_server(
             permissions: Some(requested_permissions.to_string()),
             hoist: Some(false),
             mentionable: Some(false),
+            icon: None,
         },
     )
     .await?;

@@ -1,4 +1,3 @@
-
 use crate::error::{AppError, AppResult};
 use crate::models::ChannelOverwriteRow;
 use crate::permissions::{self, ALL_PERMISSIONS, DEFAULT_EVERYONE_PERMISSIONS};
@@ -109,7 +108,7 @@ pub async fn channel_permissions(
     )))
 }
 
-fn apply_overwrites<'a>(
+pub(crate) fn apply_overwrites<'a>(
     base: i64,
     mut overwrites: impl Iterator<Item = &'a ChannelOverwriteRow> + Clone,
     role_id_set: &std::collections::HashSet<&String>,
@@ -224,7 +223,6 @@ pub async fn is_server_member(state: &AppState, server_id: &str, user_id: &str) 
         .await?
         .is_some())
 }
-
 
 pub const OWNER_POSITION: i32 = i32::MAX;
 

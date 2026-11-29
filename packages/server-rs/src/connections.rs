@@ -1,6 +1,4 @@
-
 use serde_json::Value;
-
 use crate::config::Config;
 use crate::error::{AppError, AppResult};
 
@@ -50,6 +48,15 @@ pub const PROVIDERS: &[Provider] = &[
         token_url: "https://gitlab.com/oauth/token",
         scopes: "read_user",
         basic_auth: false,
+        pkce: false,
+    },
+    Provider {
+        key: "spotify",
+        label: "Spotify",
+        auth_url: "https://accounts.spotify.com/authorize",
+        token_url: "https://accounts.spotify.com/api/token",
+        scopes: "user-read-currently-playing",
+        basic_auth: true,
         pkce: false,
     },
     Provider {
@@ -114,6 +121,10 @@ pub fn creds<'a>(cfg: &'a Config, provider: &str) -> (Option<&'a String>, Option
         "gitlab" => (
             cfg.gitlab_client_id.as_ref(),
             cfg.gitlab_client_secret.as_ref(),
+        ),
+        "spotify" => (
+            cfg.spotify_client_id.as_ref(),
+            cfg.spotify_client_secret.as_ref(),
         ),
         "twitch" => (
             cfg.twitch_client_id.as_ref(),
@@ -382,7 +393,6 @@ async fn fetch_profile(cfg: &Config, provider: &str, token: &str) -> AppResult<C
     }
 }
 
-
 const STEAM_LOGIN: &str = "https://steamcommunity.com/openid/login";
 const STEAM_NS: &str = "http://specs.openid.net/auth/2.0";
 
@@ -465,7 +475,6 @@ pub async fn verify_steam_callback(
         profile_url: str_at(player, "profileurl").or(fallback.profile_url),
     })
 }
-
 
 async fn json(req: reqwest::RequestBuilder) -> Result<Value, String> {
     req.send()

@@ -1,14 +1,13 @@
 use std::sync::{Arc, OnceLock};
-
 use redis::aio::ConnectionManager;
 use socketioxide::SocketIo;
 use sqlx::PgPool;
-
 use crate::config::Config;
 use crate::http::i18n::I18nStore;
 use crate::services::attachment_crypto::AttachmentCipher;
 use crate::services::cloudinary::Cloudinary;
 use crate::services::image_moderation::ImageModeration;
+use crate::services::name_font::NameFontCatalog;
 use crate::services::profile_widget::WidgetCatalog;
 use crate::services::push::Push;
 
@@ -23,6 +22,7 @@ pub struct AppState {
     pub push: Option<Arc<Push>>,
     pub i18n: Arc<I18nStore>,
     pub widgets: Arc<WidgetCatalog>,
+    pub name_fonts: Arc<NameFontCatalog>,
     io: Arc<OnceLock<SocketIo>>,
 }
 
@@ -34,6 +34,7 @@ impl AppState {
         let push = Push::from_config(&config).map(Arc::new);
         let i18n = Arc::new(I18nStore::load(&config.i18n_dir));
         let widgets = Arc::new(WidgetCatalog::load(&config.widgets_file));
+        let name_fonts = Arc::new(NameFontCatalog::load(&config.name_fonts_file));
         AppState {
             pool,
             redis,
@@ -44,6 +45,7 @@ impl AppState {
             push,
             i18n,
             widgets,
+            name_fonts,
             io: Arc::new(OnceLock::new()),
         }
     }
@@ -54,6 +56,10 @@ impl AppState {
 
     pub fn io(&self) -> &SocketIo {
         self.io.get().expect("Socket.IO server not initialized yet")
+    }
+
+    pub fn try_io(&self) -> Option<&SocketIo> {
+        self.io.get()
     }
 
     pub fn rd(&self) -> ConnectionManager {

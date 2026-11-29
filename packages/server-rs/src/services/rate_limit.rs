@@ -1,4 +1,3 @@
-
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::error::{AppError, AppResult};
@@ -61,6 +60,7 @@ pub const MESSAGE_SEND_PER_USER: Quota = Quota::new(10, 5);
 pub const MESSAGE_SEND_PER_BOT: Quota = Quota::new(60, 5);
 pub const MESSAGE_EDIT_PER_USER: Quota = Quota::new(20, 10);
 pub const MESSAGE_REPORT_PER_USER: Quota = Quota::new(20, HOUR);
+pub const DIAGNOSTIC_REPORT_PER_USER: Quota = Quota::new(10, HOUR);
 pub const REACTION_PER_USER: Quota = Quota::new(30, 10);
 pub const TYPING_PER_USER: Quota = Quota::new(20, 10);
 pub const CALL_START_PER_USER: Quota = Quota::new(15, 5 * MINUTE);

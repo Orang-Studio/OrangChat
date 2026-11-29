@@ -1,0 +1,622 @@
+.oc-pf-effect {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+  user-select: none;
+}
+
+.oc-pf-effect--embers {
+  z-index: 0;
+}
+
+.oc-pf-effect--embers .oc-pf-ember-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(85% 42% at 50% 104%, rgba(255, 106, 26, 0.24), transparent 70%),
+    radial-gradient(50% 35% at 15% 0%, rgba(255, 146, 51, 0.14), transparent 72%);
+  animation: oc-ef-ember-breathe 4.6s ease-in-out infinite alternate;
+}
+
+.oc-pf-effect--embers .oc-pf-ember {
+  position: absolute;
+  bottom: -10px;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 35%, #fff3c4 0%, #ff9e2c 45%, #ff5500 100%);
+  box-shadow:
+    0 0 6px 1px rgba(255, 118, 28, 0.78),
+    0 0 12px 2px rgba(255, 180, 60, 0.32);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: oc-ef-ember-rise var(--dur) linear var(--del) infinite;
+}
+
+@keyframes oc-ef-ember-breathe {
+  0% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes oc-ef-ember-rise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.5);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.95;
+  }
+  45% {
+    transform: translate3d(var(--dx), -42%, 0) scale(1);
+    opacity: 0.88;
+  }
+  80% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(calc(var(--dx) * -0.7), -112%, 0) scale(0.35);
+    opacity: 0;
+  }
+}
+
+
+.oc-pf-effect--sakura .oc-pf-sakura-tint {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    90% 45% at 80% 0%,
+    rgba(244, 114, 182, 0.15),
+    transparent 68%
+  );
+}
+
+.oc-pf-effect--sakura .oc-pf-petal {
+  position: absolute;
+  top: -16px;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  opacity: 0;
+  filter: drop-shadow(0 1px 3px rgba(244, 114, 182, 0.35));
+  will-change: transform, opacity;
+  animation: oc-ef-sakura-drift var(--dur) ease-in-out var(--del) infinite;
+}
+
+@keyframes oc-ef-sakura-drift {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg) rotateX(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.92;
+  }
+  50% {
+    transform: translate3d(var(--dx), 140px, 0) rotate(145deg) rotateX(45deg);
+    opacity: 0.85;
+  }
+  88% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(calc(var(--dx) * 1.6), 300px, 0) rotate(290deg) rotateX(0deg);
+    opacity: 0;
+  }
+}
+
+.oc-pf-effect--preview.oc-pf-effect--sakura .oc-pf-petal {
+  animation-name: oc-ef-sakura-drift-sm;
+}
+
+@keyframes oc-ef-sakura-drift-sm {
+  0% {
+    transform: translate3d(0, -8px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(calc(var(--dx) * 0.7), 96px, 0) rotate(220deg);
+    opacity: 0;
+  }
+}
+
+
+.oc-pf-effect--neon-rain .oc-pf-neon-sheen {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(125deg, rgba(34, 211, 238, 0.14) 0%, transparent 45%, rgba(232, 121, 249, 0.14) 100%);
+}
+
+.oc-pf-effect--neon-rain .oc-pf-rain-drop {
+  position: absolute;
+  top: -48px;
+  left: var(--x);
+  width: 1.5px;
+  height: var(--h);
+  border-radius: 9999px;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    var(--c) 72%,
+    #ffffff 100%
+  );
+  box-shadow: 0 0 6px var(--c);
+  opacity: 0;
+  transform-origin: top center;
+  will-change: transform, opacity;
+  animation: oc-ef-neon-fall var(--dur) linear var(--del) infinite;
+}
+
+@keyframes oc-ef-neon-fall {
+  0% {
+    transform: translate3d(18px, -40px, 0) rotate(18deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(-86px, 340px, 0) rotate(18deg);
+    opacity: 0;
+  }
+}
+
+.oc-pf-effect--preview.oc-pf-effect--neon-rain .oc-pf-rain-drop {
+  animation-name: oc-ef-neon-fall-sm;
+}
+
+@keyframes oc-ef-neon-fall-sm {
+  0% {
+    transform: translate3d(12px, -24px, 0) rotate(18deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(-34px, 110px, 0) rotate(18deg);
+    opacity: 0;
+  }
+}
+
+
+.oc-pf-effect--aurora .oc-pf-aurora-wrap {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 58%;
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.75) 50%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.75) 50%, transparent 100%);
+}
+
+.oc-pf-effect--preview.oc-pf-effect--aurora .oc-pf-aurora-wrap {
+  height: 100%;
+}
+
+.oc-pf-effect--aurora .oc-pf-aurora-band {
+  position: absolute;
+  inset: -25% -30%;
+  border-radius: 50%;
+  filter: blur(22px);
+  will-change: transform, opacity;
+}
+
+.oc-pf-effect--aurora .oc-pf-aurora-band--1 {
+  background: radial-gradient(60% 45% at 30% 40%, rgba(52, 211, 153, 0.55), transparent 72%);
+  animation: oc-ef-aurora-1 8.5s ease-in-out infinite alternate;
+}
+
+.oc-pf-effect--aurora .oc-pf-aurora-band--2 {
+  background: radial-gradient(58% 44% at 72% 36%, rgba(56, 189, 248, 0.5), transparent 72%);
+  animation: oc-ef-aurora-2 10.5s ease-in-out infinite alternate;
+}
+
+.oc-pf-effect--aurora .oc-pf-aurora-band--3 {
+  background: radial-gradient(55% 42% at 50% 25%, rgba(167, 139, 250, 0.48), transparent 72%);
+  animation: oc-ef-aurora-3 12s ease-in-out infinite alternate;
+}
+
+.oc-pf-effect--aurora .oc-pf-aurora-ribbon {
+  position: absolute;
+  top: 0;
+  left: -15%;
+  width: 130%;
+  height: 100%;
+  opacity: 0.55;
+  animation: oc-ef-aurora-wave 9s ease-in-out infinite alternate;
+}
+
+@keyframes oc-ef-aurora-1 {
+  0% {
+    transform: translate3d(-10%, -4%, 0) scale(1);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(14%, 8%, 0) scale(1.12);
+    opacity: 0.95;
+  }
+}
+
+@keyframes oc-ef-aurora-2 {
+  0% {
+    transform: translate3d(10%, 4%, 0) scale(1.06);
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate3d(-14%, -6%, 0) scale(0.96);
+    opacity: 0.9;
+  }
+}
+
+@keyframes oc-ef-aurora-3 {
+  0% {
+    transform: translate3d(-6%, 6%, 0) rotate(-3deg);
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate3d(8%, -4%, 0) rotate(4deg);
+    opacity: 0.85;
+  }
+}
+
+@keyframes oc-ef-aurora-wave {
+  0% {
+    transform: translateX(-4%) skewX(-3deg);
+  }
+  100% {
+    transform: translateX(4%) skewX(3deg);
+  }
+}
+
+.oc-pf-effect--matrix {
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.96) 0%,
+    rgba(0, 0, 0, 0.72) 55%,
+    rgba(0, 0, 0, 0.28) 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.96) 0%,
+    rgba(0, 0, 0, 0.72) 55%,
+    rgba(0, 0, 0, 0.28) 100%
+  );
+}
+
+.oc-pf-effect--preview.oc-pf-effect--matrix {
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.98) 0%, rgba(0, 0, 0, 0.75) 100%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.98) 0%, rgba(0, 0, 0, 0.75) 100%);
+}
+
+.oc-pf-effect--matrix .oc-pf-matrix-tint {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 78, 59, 0.22) 0%,
+    rgba(16, 185, 129, 0.08) 45%,
+    transparent 100%
+  );
+}
+
+.oc-pf-effect--matrix .oc-pf-matrix-col {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: var(--fs, 11px);
+  line-height: 1.08;
+  font-weight: 700;
+  color: #22c55e;
+  text-shadow: 0 0 6px rgba(34, 197, 94, 0.65);
+  will-change: transform, opacity;
+  animation: oc-ef-matrix-fall var(--dur) linear var(--del) infinite;
+}
+
+.oc-pf-effect--matrix .oc-pf-matrix-digit {
+  color: #22c55e;
+}
+
+.oc-pf-effect--matrix .oc-pf-matrix-head {
+  color: #dcfce7;
+  text-shadow:
+    0 0 5px #86efac,
+    0 0 11px rgba(34, 197, 94, 0.92);
+}
+
+@keyframes oc-ef-matrix-fall {
+  0% {
+    transform: translate3d(0, -105%, 0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.96;
+  }
+  84% {
+    opacity: 0.88;
+  }
+  100% {
+    transform: translate3d(0, 420px, 0);
+    opacity: 0;
+  }
+}
+
+.oc-pf-effect--preview.oc-pf-effect--matrix .oc-pf-matrix-col {
+  font-size: 9px;
+  line-height: 1.05;
+  animation-name: oc-ef-matrix-fall-sm;
+}
+
+@keyframes oc-ef-matrix-fall-sm {
+  0% {
+    transform: translate3d(0, -105%, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.98;
+  }
+  84% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(0, 128px, 0);
+    opacity: 0;
+  }
+}
+
+
+.oc-pf-effect--starfield .oc-pf-star {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  color: var(--c);
+  opacity: 0.18;
+  filter: drop-shadow(0 0 4px var(--c));
+  will-change: transform, opacity;
+  animation: oc-ef-star-twinkle var(--dur) ease-in-out var(--del) infinite;
+}
+
+.oc-pf-effect--starfield .oc-pf-shooting-star {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: 58px;
+  height: 1.5px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(191, 219, 254, 0.75) 65%, #ffffff 100%);
+  box-shadow: 0 0 8px rgba(147, 197, 253, 0.85);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: oc-ef-shooting-star var(--dur) ease-out var(--del) infinite;
+}
+
+@keyframes oc-ef-star-twinkle {
+  0%,
+  100% {
+    transform: scale(0.65);
+    opacity: 0.18;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+}
+
+@keyframes oc-ef-shooting-star {
+  0%,
+  72% {
+    transform: translate3d(-40px, -24px, 0) rotate(24deg) scaleX(0.4);
+    opacity: 0;
+  }
+  78% {
+    opacity: 0.95;
+  }
+  92% {
+    transform: translate3d(130px, 56px, 0) rotate(24deg) scaleX(1.1);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(130px, 56px, 0) rotate(24deg) scaleX(1.1);
+    opacity: 0;
+  }
+}
+
+.oc-pf-effect--glitch .oc-pf-scanlines {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 124px;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.05) 0px,
+    rgba(255, 255, 255, 0.05) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.85) 75%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.85) 75%, transparent 100%);
+}
+
+.oc-pf-effect--preview.oc-pf-effect--glitch .oc-pf-scanlines {
+  height: 100%;
+}
+
+.oc-pf-effect--glitch .oc-pf-vhs-roll {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -20px;
+  height: 18px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(34, 211, 238, 0.22) 35%,
+    rgba(232, 121, 249, 0.22) 65%,
+    transparent
+  );
+  will-change: transform, opacity;
+  animation: oc-ef-vhs-roll 4.2s linear infinite;
+}
+
+.oc-pf-effect--glitch .oc-pf-glitch-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 84px;
+  height: 4px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(34, 211, 238, 0.72) 22%,
+    rgba(255, 255, 255, 0.65) 50%,
+    rgba(232, 121, 249, 0.72) 78%,
+    transparent 100%
+  );
+  box-shadow:
+    -3px 0 0 rgba(34, 211, 238, 0.5),
+    3px 0 0 rgba(232, 121, 249, 0.5);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: oc-ef-glitch-flicker 5.4s steps(1, end) infinite;
+}
+
+.oc-pf-effect--preview.oc-pf-effect--glitch .oc-pf-glitch-edge {
+  top: 56%;
+}
+
+.oc-pf-effect--glitch .oc-pf-glitch-slice {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 32px;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 10%,
+    rgba(232, 121, 249, 0.7) 35%,
+    rgba(34, 211, 238, 0.7) 65%,
+    transparent 90%
+  );
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: oc-ef-glitch-slice 6.2s steps(1, end) infinite;
+}
+
+@keyframes oc-ef-vhs-roll {
+  0% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  70% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(130px);
+    opacity: 0;
+  }
+}
+
+@keyframes oc-ef-glitch-flicker {
+  0%,
+  84%,
+  89%,
+  95%,
+  100% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  85% {
+    opacity: 0.75;
+    transform: translateX(-3px);
+  }
+  87% {
+    opacity: 0.5;
+    transform: translateX(4px);
+  }
+  96% {
+    opacity: 0.65;
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes oc-ef-glitch-slice {
+  0%,
+  72%,
+  76%,
+  100% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  73% {
+    opacity: 0.75;
+    transform: translateX(5px);
+  }
+  75% {
+    opacity: 0.45;
+    transform: translateX(-4px);
+  }
+}
+
+/* reduced motion support */
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-pf-effect *,
+  .oc-pf-effect *::before,
+  .oc-pf-effect *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .oc-pf-effect--embers .oc-pf-ember,
+  .oc-pf-effect--sakura .oc-pf-petal,
+  .oc-pf-effect--neon-rain .oc-pf-rain-drop,
+  .oc-pf-effect--matrix .oc-pf-matrix-col,
+  .oc-pf-effect--starfield .oc-pf-shooting-star,
+  .oc-pf-effect--glitch .oc-pf-vhs-roll,
+  .oc-pf-effect--glitch .oc-pf-glitch-edge,
+  .oc-pf-effect--glitch .oc-pf-glitch-slice {
+    opacity: 0 !important;
+  }
+
+  .oc-pf-effect--starfield .oc-pf-star {
+    opacity: 0.65 !important;
+  }
+}
+
+:root[data-reduce-motion="true"] .oc-pf-effect *,
+:root[data-reduce-motion="true"] .oc-pf-effect *::before,
+:root[data-reduce-motion="true"] .oc-pf-effect *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+:root[data-reduce-motion="true"] .oc-pf-effect--embers .oc-pf-ember,
+:root[data-reduce-motion="true"] .oc-pf-effect--sakura .oc-pf-petal,
+:root[data-reduce-motion="true"] .oc-pf-effect--neon-rain .oc-pf-rain-drop,
+:root[data-reduce-motion="true"] .oc-pf-effect--matrix .oc-pf-matrix-col,
+:root[data-reduce-motion="true"] .oc-pf-effect--starfield .oc-pf-shooting-star,
+:root[data-reduce-motion="true"] .oc-pf-effect--glitch .oc-pf-vhs-roll,
+:root[data-reduce-motion="true"] .oc-pf-effect--glitch .oc-pf-glitch-edge,
+:root[data-reduce-motion="true"] .oc-pf-effect--glitch .oc-pf-glitch-slice {
+  opacity: 0 !important;
+}
+
+:root[data-reduce-motion="true"] .oc-pf-effect--starfield .oc-pf-star {
+  opacity: 0.65 !important;
+}

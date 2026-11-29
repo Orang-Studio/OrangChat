@@ -1,14 +1,11 @@
-
 use axum::extract::{Query, State};
 use axum::routing::get;
 use axum::{Json, Router};
 use serde_json::{json, Value};
 use std::collections::HashMap;
-
 use crate::error::AppResult;
 use crate::services::update_policy::Severity;
 use crate::state::AppState;
-
 pub const PLATFORM_HEADER: &str = "x-client-platform";
 pub const VERSION_HEADER: &str = "x-client-version";
 

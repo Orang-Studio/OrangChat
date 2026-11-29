@@ -1,4 +1,3 @@
-
 use chrono::NaiveDateTime;
 use serde_json::Value as Json;
 use sqlx::FromRow;
@@ -20,6 +19,12 @@ pub struct UserRow {
     pub banner_url: Option<String>,
     #[sqlx(rename = "accentColor")]
     pub accent_color: Option<i32>,
+    #[sqlx(rename = "nameColor")]
+    pub name_color: Option<i32>,
+    #[sqlx(rename = "nameColorEnd")]
+    pub name_color_end: Option<i32>,
+    #[sqlx(rename = "nameFont")]
+    pub name_font: Option<String>,
     pub pronouns: Option<String>,
     #[sqlx(rename = "customCss")]
     pub custom_css: Option<String>,
@@ -37,6 +42,8 @@ pub struct UserRow {
     pub friend_request_privacy: String,
     #[sqlx(rename = "typingIndicators")]
     pub typing_indicators: bool,
+    #[sqlx(rename = "typingText")]
+    pub typing_text: Option<String>,
     #[sqlx(rename = "notifyFriendRequests")]
     pub notify_friend_requests: bool,
     #[sqlx(rename = "notifyFriendAccepted")]
@@ -51,9 +58,15 @@ pub struct UserRow {
     pub totp_secret: Option<String>,
     #[sqlx(rename = "totpEnabled")]
     pub totp_enabled: bool,
+    #[sqlx(rename = "reviewBypass2fa")]
+    pub review_bypass_2fa: bool,
     #[sqlx(rename = "emailVerifiedAt")]
     pub email_verified_at: Option<NaiveDateTime>,
     pub badges: Vec<String>,
+    #[sqlx(rename = "communityTagServerId")]
+    pub community_tag_server_id: Option<String>,
+    #[sqlx(rename = "communityTag")]
+    pub community_tag: Option<Json>,
     #[sqlx(rename = "isBot")]
     pub is_bot: bool,
     #[sqlx(rename = "lockdownAt")]
@@ -68,8 +81,6 @@ pub struct UserRow {
 pub struct FriendJoinRow {
     pub friendship_id: String,
     pub friendship_created_at: NaiveDateTime,
-    #[allow(dead_code)]
-    pub status: String,
     #[sqlx(flatten)]
     pub user: UserRow,
 }
@@ -91,6 +102,16 @@ pub struct ServerRow {
     pub afk_timeout: i32,
     #[sqlx(rename = "defaultMessageNotifications")]
     pub default_message_notifications: String,
+    #[sqlx(rename = "vanityCode")]
+    pub vanity_code: Option<String>,
+    #[sqlx(rename = "vanityInviteEnabled")]
+    pub vanity_invite_enabled: bool,
+    #[sqlx(rename = "communityTag")]
+    pub community_tag: Option<String>,
+    #[sqlx(rename = "communityTagIcon")]
+    pub community_tag_icon: Option<String>,
+    #[sqlx(rename = "communityTagColor")]
+    pub community_tag_color: Option<i32>,
     #[sqlx(rename = "ownerId")]
     pub owner_id: String,
     #[sqlx(rename = "createdAt")]
@@ -137,6 +158,8 @@ pub struct RoleRow {
     pub position: i32,
     pub hoist: bool,
     pub mentionable: bool,
+    #[sqlx(default)]
+    pub icon: Option<String>,
 }
 
 #[derive(Debug, Clone, FromRow)]
@@ -275,11 +298,6 @@ pub struct DeviceRow {
 
 #[derive(Debug, Clone, FromRow)]
 pub struct DeviceLogEntryRow {
-    #[allow(dead_code)]
-    pub id: String,
-    #[allow(dead_code)]
-    #[sqlx(rename = "userId")]
-    pub user_id: String,
     pub seq: i32,
     pub kind: String,
     pub payload: Vec<u8>,
@@ -306,8 +324,6 @@ pub struct ChannelEpochRow {
 
 #[derive(Debug, Clone, FromRow)]
 pub struct KeyEnvelopeRow {
-    #[allow(dead_code)]
-    pub id: String,
     #[sqlx(rename = "epochId")]
     pub epoch_id: String,
     #[sqlx(rename = "deviceId")]
@@ -385,9 +401,6 @@ pub struct PasskeyRow {
     pub id: String,
     #[sqlx(rename = "userId")]
     pub user_id: String,
-    #[allow(dead_code)]
-    #[sqlx(rename = "credentialId")]
-    pub credential_id: String,
     pub credential: Json,
     pub name: String,
     #[sqlx(rename = "backedUp")]

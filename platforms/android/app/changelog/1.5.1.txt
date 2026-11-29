@@ -1,0 +1,3 @@
+OrangChat 1.5.1 — Custom Typing Text
+
+• Edit the text shown beside your name while you type from Privacy settings. The text is limited to 20 characters and saves automatically.

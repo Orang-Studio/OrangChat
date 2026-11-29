@@ -1,4 +1,3 @@
-
 use sqlx::QueryBuilder;
 
 use crate::error::{AppError, AppResult};
@@ -221,7 +220,6 @@ pub async fn reorder_channels(
             .await?,
     )
 }
-
 
 pub async fn list_overwrites(
     state: &AppState,

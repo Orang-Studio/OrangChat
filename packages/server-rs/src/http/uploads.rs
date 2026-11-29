@@ -1,4 +1,3 @@
-
 use std::io::Cursor;
 use std::path::PathBuf;
 
@@ -17,6 +16,7 @@ use crate::http::AuthUser;
 use crate::ids::cuid;
 use crate::services::rate_limit;
 use crate::state::AppState;
+use crate::thumbhash;
 
 const MAX_UPLOAD: usize = 12 * 1024 * 1024;
 const MAX_FRAMES: usize = 300;
@@ -39,6 +39,7 @@ fn max_dim(kind: &str) -> (u32, u32) {
         "chat-background" => (1600, 900),
         "emoji" => (128, 128),
         "app-icon" => (256, 256),
+        "diagnostic" => (1440, 3120),
         _ => (512, 512),
     }
 }
@@ -86,12 +87,13 @@ async fn upload_image(
     }
     let bytes = bytes.ok_or_else(|| AppError::BadRequest("No file provided".into()))?;
 
-    let (out, ext) = tokio::task::spawn_blocking(move || process_image(&bytes, &kind))
-        .await
-        .map_err(|_| AppError::Internal("Image processing failed".into()))??;
+    let (out, ext, thumbhash) =
+        tokio::task::spawn_blocking(move || process_image_with_thumbhash(&bytes, &kind))
+            .await
+            .map_err(|_| AppError::Internal("Image processing failed".into()))??;
 
     let url = store_image(&state, out, ext).await?;
-    Ok(Json(json!({ "url": url })))
+    Ok(Json(json!({ "url": url, "thumbhash": thumbhash })))
 }
 
 pub(crate) async fn store_image(state: &AppState, out: Vec<u8>, ext: &str) -> AppResult<String> {
@@ -137,6 +139,14 @@ fn resize_to_fit(img: DynamicImage, mw: u32, mh: u32) -> DynamicImage {
 }
 
 pub(crate) fn process_image(bytes: &[u8], kind: &str) -> AppResult<(Vec<u8>, &'static str)> {
+    let (out, ext, _) = process_image_with_thumbhash(bytes, kind)?;
+    Ok((out, ext))
+}
+
+pub(crate) fn process_image_with_thumbhash(
+    bytes: &[u8],
+    kind: &str,
+) -> AppResult<(Vec<u8>, &'static str, Option<String>)> {
     let (mw, mh) = max_dim(kind);
     let format =
         image::guess_format(bytes).map_err(|_| AppError::BadRequest("Unsupported image".into()))?;
@@ -152,6 +162,7 @@ pub(crate) fn process_image(bytes: &[u8], kind: &str) -> AppResult<(Vec<u8>, &'s
 
         if frames.len() > 1 {
             let mut out = Vec::new();
+            let mut first_hash = None;
             {
                 let mut encoder = GifEncoder::new(&mut out);
                 encoder.set_repeat(Repeat::Infinite).ok();
@@ -159,6 +170,9 @@ pub(crate) fn process_image(bytes: &[u8], kind: &str) -> AppResult<(Vec<u8>, &'s
                     let delay = frame.delay();
                     let resized =
                         resize_to_fit(DynamicImage::ImageRgba8(frame.into_buffer()), mw, mh);
+                    if first_hash.is_none() {
+                        first_hash = thumbhash::from_dynamic_image(&resized);
+                    }
                     let new_frame = Frame::from_parts(resized.to_rgba8(), 0, 0, delay);
                     encoder
                         .encode_frame(new_frame)
@@ -166,26 +180,27 @@ pub(crate) fn process_image(bytes: &[u8], kind: &str) -> AppResult<(Vec<u8>, &'s
                 }
             }
             if out.len() >= bytes.len() {
-                return Ok((bytes.to_vec(), "gif"));
+                return Ok((bytes.to_vec(), "gif", first_hash));
             }
-            return Ok((out, "gif"));
+            return Ok((out, "gif", first_hash));
         }
     }
 
     let img = image::load_from_memory(bytes)
         .map_err(|_| AppError::BadRequest("Could not read image".into()))?;
     let resized = resize_to_fit(img, mw, mh);
+    let hash = thumbhash::from_dynamic_image(&resized);
     let mut out = Vec::new();
     if resized.color().has_alpha() {
         resized
             .write_to(&mut Cursor::new(&mut out), ImageFormat::Png)
             .map_err(|_| AppError::Internal("PNG encode failed".into()))?;
-        Ok((out, "png"))
+        Ok((out, "png", hash))
     } else {
         let mut encoder = JpegEncoder::new_with_quality(&mut out, 82);
         encoder
             .encode_image(&resized)
             .map_err(|_| AppError::Internal("JPEG encode failed".into()))?;
-        Ok((out, "jpg"))
+        Ok((out, "jpg", hash))
     }
 }

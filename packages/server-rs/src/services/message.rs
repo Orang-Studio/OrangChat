@@ -1,4 +1,3 @@
-
 use std::collections::{HashMap, HashSet};
 
 use base64::Engine;
@@ -188,6 +187,7 @@ struct PendingAttachmentRow {
     duration: Option<f64>,
     #[sqlx(rename = "thumbnailUrl")]
     thumbnail_url: Option<String>,
+    thumbhash: Option<String>,
     storage: String,
     flagged: bool,
     #[sqlx(rename = "expiresAt")]
@@ -217,8 +217,8 @@ async fn claim_attachments(
 
     let rows: Vec<PendingAttachmentRow> = sqlx::query_as(
         r#"DELETE FROM "PendingAttachment"
-            WHERE id = ANY($1) AND "uploaderId" = $2
-        RETURNING id, url, filename, "contentType", size, width, height, duration, "thumbnailUrl", storage, flagged, "expiresAt""#,
+            WHERE id = ANY($1) AND "uploaderId" = $2 AND NOT vault
+        RETURNING id, url, filename, "contentType", size, width, height, duration, "thumbnailUrl", thumbhash, storage, flagged, "expiresAt""#,
     )
     .bind(attachment_ids)
     .bind(author_id)
@@ -257,6 +257,7 @@ async fn claim_attachments(
                 "height": r.height,
                 "duration": r.duration,
                 "thumbnailUrl": r.thumbnail_url,
+                "thumbhash": r.thumbhash,
                 "storage": r.storage,
                 "flagged": r.flagged,
                 "spoiler": spoilers.contains(r.id.as_str()),
@@ -691,14 +692,22 @@ pub async fn add_reaction(
     user_id: &str,
     emoji: &str,
 ) -> AppResult<(String, bool)> {
-    let found: Option<String> =
-        sqlx::query_scalar(r#"SELECT "channelId" FROM "Message" WHERE id = $1"#)
+    let found: Option<(String, String)> =
+        sqlx::query_as(r#"SELECT "channelId", "authorId" FROM "Message" WHERE id = $1"#)
             .bind(message_id)
             .fetch_optional(&state.pool)
             .await?;
-    let channel_id = found
-        .filter(|ch| ch == channel_id)
+    let (channel_id, author_id) = found
+        .filter(|(ch, _)| ch == channel_id)
         .ok_or_else(|| AppError::NotFound("Message not found in this channel".into()))?;
+
+    if author_id != user_id
+        && crate::services::block::has_blocked(state, &author_id, user_id).await?
+    {
+        return Err(AppError::Permission(
+            "You can't react to this message".into(),
+        ));
+    }
 
     let result = sqlx::query(
         r#"INSERT INTO "Reaction" (id, "messageId", "userId", emoji)

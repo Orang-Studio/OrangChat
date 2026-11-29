@@ -1,5 +1,3 @@
-
-
 export interface User {
   id: string;
   username: string;
@@ -8,7 +6,6 @@ export interface User {
   status: string;
   bio: string | null;
   badges: string[];
-
   bot?: boolean;
   createdAt: string;
 }
@@ -34,7 +31,6 @@ export interface Message {
   replyToId: string | null;
   attachments: Attachment[];
   pinned: boolean;
-
   ciphertext?: string;
 }
 
@@ -67,9 +63,7 @@ export interface ReactionEvent {
   emoji: string;
 }
 
-
 export interface ClientEvents {
-
   ready: (self: User) => void;
   messageCreate: (message: BotMessage) => void;
   messageUpdate: (message: Message) => void;
@@ -77,14 +71,11 @@ export interface ClientEvents {
   reactionAdd: (event: ReactionEvent) => void;
   reactionRemove: (event: ReactionEvent) => void;
   typingStart: (event: TypingEvent) => void;
-
   error: (error: Error) => void;
   disconnect: (reason: string) => void;
 }
 
-
 export interface BotMessage extends Message {
-
   reply(content: string): Promise<Message>;
 
   replyTo(content: string): Promise<Message>;

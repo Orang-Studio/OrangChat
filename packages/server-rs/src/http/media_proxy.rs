@@ -1,4 +1,3 @@
-
 use std::time::Duration;
 
 use axum::body::Body;
@@ -13,12 +12,12 @@ use axum::routing::get;
 use axum::{Json, Router};
 use chrono::Utc;
 use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
-use reqwest::{redirect::Policy, Url};
+use reqwest::Url;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::error::{AppError, AppResult};
-use crate::http::link_previews::resolve_public_destination;
+use crate::http::link_previews::{public_client_builder, resolve_public_destination};
 use crate::http::{AuthUser, ClientIp};
 use crate::services::rate_limit;
 use crate::state::AppState;
@@ -34,6 +33,7 @@ pub fn routes() -> Router<AppState> {
         .route("/media/sign", get(sign))
         .route("/media/proxy", get(proxy))
         .route("/media/asset/:kind/:id", get(asset))
+        .route("/media/initial/:id", get(initial_avatar))
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -54,12 +54,10 @@ pub fn sign_media_url(secret: &str, target: &str) -> AppResult<String> {
         iat: now,
         exp: now + TOKEN_TTL_SECONDS,
     };
-    let token = encode(
-        &Header::default(),
-        &claims,
-        &EncodingKey::from_secret(secret.as_bytes()),
-    )
-    .map_err(|e| AppError::Internal(format!("media token sign: {e}")))?;
+    let key = EncodingKey::from_secret(secret.as_bytes())
+        .map_err(|e| AppError::Internal(format!("media token sign: {e}")))?;
+    let token = encode(&Header::default(), &claims, &key)
+        .map_err(|e| AppError::Internal(format!("media token sign: {e}")))?;
     Ok(format!("/api/media/proxy?t={token}"))
 }
 
@@ -67,13 +65,11 @@ fn verify_media_token(secret: &str, token: &str) -> AppResult<String> {
     let mut validation = Validation::new(jsonwebtoken::Algorithm::HS256);
     validation.set_issuer(&[ISSUER]);
     validation.validate_aud = false;
-    let claims = decode::<MediaClaims>(
-        token,
-        &DecodingKey::from_secret(secret.as_bytes()),
-        &validation,
-    )
-    .map(|d| d.claims)
-    .map_err(|_| AppError::BadRequest("Invalid or expired media token".into()))?;
+    let key = DecodingKey::from_secret(secret.as_bytes())
+        .map_err(|e| AppError::Internal(format!("media token verify: {e}")))?;
+    let claims = decode::<MediaClaims>(token, &key, &validation)
+        .map(|d| d.claims)
+        .map_err(|_| AppError::BadRequest("Invalid or expired media token".into()))?;
     if claims.purpose != PURPOSE {
         return Err(AppError::BadRequest("Invalid media token".into()));
     }
@@ -143,6 +139,59 @@ pub fn same_origin_asset(url: Option<&str>, kind: &str, id: &str) -> Option<Stri
     }
 }
 
+pub fn initial_avatar_url(id: &str, display_name: &str) -> String {
+    format!(
+        "/api/media/initial/{id}?v={}",
+        asset_version(&format!("2:{display_name}"))
+    )
+}
+
+fn render_initial(id: &str, display_name: &str) -> String {
+    const HUES: [u32; 8] = [18, 32, 142, 172, 210, 262, 322, 350];
+    let digest = Sha256::digest(id.as_bytes());
+    let hue = HUES[digest[0] as usize % HUES.len()];
+    let letter = display_name
+        .chars()
+        .find(|c| !c.is_whitespace())
+        .map(|c| c.to_uppercase().to_string())
+        .unwrap_or_else(|| "?".into());
+    let letter = letter
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
+    format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" fill="hsl({hue},65%,45%)"/><text x="64" y="86" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="64" font-weight="600" fill="#fff">{letter}</text></svg>"##
+    )
+}
+
+async fn initial_avatar(
+    State(state): State<AppState>,
+    axum::extract::Path(id): axum::extract::Path<String>,
+) -> AppResult<Response> {
+    let name: Option<String> =
+        sqlx::query_scalar(r#"SELECT "displayName" FROM "User" WHERE id = $1"#)
+            .bind(&id)
+            .fetch_optional(&state.pool)
+            .await?;
+    let name = name.ok_or_else(|| AppError::NotFound("Unknown user".into()))?;
+    Ok((
+        [
+            (CONTENT_TYPE, "image/svg+xml"),
+            (CACHE_CONTROL, "public, max-age=31536000, immutable"),
+            (
+                axum::http::header::CONTENT_SECURITY_POLICY,
+                "default-src 'none'; style-src 'unsafe-inline'",
+            ),
+            (
+                axum::http::HeaderName::from_static("cross-origin-resource-policy"),
+                "cross-origin",
+            ),
+        ],
+        render_initial(&id, &name),
+    )
+        .into_response())
+}
+
 pub fn is_asset_url(url: &str) -> bool {
     url.starts_with("/api/media/asset/")
 }
@@ -193,9 +242,9 @@ async fn asset(
         .iter()
         .find(|(name, _, _)| *name == kind)
         .ok_or_else(|| AppError::NotFound("Unknown asset".into()))?;
-    let stored: Option<String> = sqlx::query_scalar(&format!(
+    let stored: Option<String> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
         r#"SELECT "{column}" FROM "{table}" WHERE id = $1"#
-    ))
+    )))
     .bind(&id)
     .fetch_optional(&state.pool)
     .await?
@@ -282,13 +331,11 @@ async fn fetch_media(
     etag: &str,
 ) -> AppResult<Response> {
     for redirect_count in 0..=MAX_REDIRECTS {
-        let (host, address) = resolve_public_destination(&url).await?;
-        let client = reqwest::Client::builder()
-            .redirect(Policy::none())
+        let client = public_client_builder(&url)
+            .await?
             .connect_timeout(Duration::from_secs(4))
             .timeout(Duration::from_secs(30))
             .user_agent("OrangChat-MediaProxy/1.0")
-            .resolve(&host, address)
             .build()
             .map_err(|e| AppError::Internal(format!("media proxy client: {e}")))?;
 
@@ -396,8 +443,20 @@ fn build_response(
         }
     }
 
+    let stream = futures::stream::try_unfold(
+        (upstream, MAX_BYTES),
+        |(mut response, remaining)| async move {
+            let Some(chunk) = response.chunk().await.map_err(std::io::Error::other)? else {
+                return Ok::<_, std::io::Error>(None);
+            };
+            let remaining = remaining
+                .checked_sub(chunk.len() as u64)
+                .ok_or_else(|| std::io::Error::other("Media exceeds the proxy limit"))?;
+            Ok(Some((chunk, (response, remaining))))
+        },
+    );
     builder
-        .body(Body::from_stream(upstream.bytes_stream()))
+        .body(Body::from_stream(stream))
         .unwrap_or_else(|_| StatusCode::BAD_GATEWAY.into_response())
 }
 
@@ -450,18 +509,16 @@ mod tests {
 
     #[test]
     fn remote_asset_urls_become_same_origin() {
-        let same = same_origin_asset(Some("https://res.cloudinary.com/x/a.gif"), "avatar", "u1")
-            .unwrap();
+        let same =
+            same_origin_asset(Some("https://res.cloudinary.com/x/a.gif"), "avatar", "u1").unwrap();
         assert!(same.starts_with("/api/media/asset/avatar/u1?v="));
         assert_eq!(
             same,
-            same_origin_asset(Some("https://res.cloudinary.com/x/a.gif"), "avatar", "u1")
-                .unwrap()
+            same_origin_asset(Some("https://res.cloudinary.com/x/a.gif"), "avatar", "u1").unwrap()
         );
         assert_ne!(
             same,
-            same_origin_asset(Some("https://res.cloudinary.com/x/b.gif"), "avatar", "u1")
-                .unwrap()
+            same_origin_asset(Some("https://res.cloudinary.com/x/b.gif"), "avatar", "u1").unwrap()
         );
         assert_eq!(
             same_origin_asset(Some("/uploads/a.png"), "avatar", "u1"),
@@ -500,12 +557,8 @@ mod tests {
             iss: ISSUER.into(),
             exp: Utc::now().timestamp() + 600,
         };
-        let forged = encode(
-            &Header::default(),
-            &other,
-            &EncodingKey::from_secret(b"shared"),
-        )
-        .unwrap();
+        let key = EncodingKey::from_secret(b"shared").unwrap();
+        let forged = encode(&Header::default(), &other, &key).unwrap();
         assert!(verify_media_token("shared", &forged).is_err());
     }
 }

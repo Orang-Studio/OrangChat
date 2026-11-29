@@ -1,4 +1,3 @@
-
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::Deserialize;
@@ -75,12 +74,29 @@ impl Cloudinary {
             .to_string()
     }
 
+    fn checked_public_id(public_id: &str) -> AppResult<&str> {
+        let ok = !public_id.is_empty()
+            && public_id.len() <= 255
+            && !public_id
+                .split('/')
+                .any(|seg| seg.is_empty() || seg == "." || seg == "..")
+            && public_id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b'/'));
+        if ok {
+            Ok(public_id)
+        } else {
+            Err(AppError::BadRequest("Invalid asset id".into()))
+        }
+    }
+
     pub async fn upload(
         &self,
         bytes: Vec<u8>,
         public_id: &str,
         resource_type: &str,
     ) -> AppResult<Uploaded> {
+        let public_id = Self::checked_public_id(public_id)?;
         let timestamp = Self::timestamp();
         let signature = self.sign(&[("public_id", public_id), ("timestamp", &timestamp)]);
 
@@ -126,6 +142,7 @@ impl Cloudinary {
     }
 
     pub async fn download_raw(&self, public_id: &str) -> AppResult<Vec<u8>> {
+        let public_id = Self::checked_public_id(public_id)?;
         let response = self
             .client
             .get(format!(
@@ -152,6 +169,7 @@ impl Cloudinary {
     }
 
     pub async fn destroy(&self, public_id: &str, resource_type: &str) -> AppResult<()> {
+        let public_id = Self::checked_public_id(public_id)?;
         let timestamp = Self::timestamp();
         let signature = self.sign(&[("public_id", public_id), ("timestamp", &timestamp)]);
 

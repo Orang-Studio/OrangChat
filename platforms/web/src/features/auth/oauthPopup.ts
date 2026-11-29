@@ -1,0 +1,1 @@
+export const OAUTH_POPUP_MESSAGE = "orangchat-oauth-complete";

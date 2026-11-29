@@ -1,7 +1,7 @@
 {
   "code": "pt",
   "endonym": "Português",
-  "rev": "a02b4f1adf2a9d99220155860658e86bccbd4365",
+  "rev": "7e4727ffbf035c877ff748e72a2a27a7492491ef",
   "strings": {
     "app_name": "OrangChat",
     "catalog_1_add_this_key_to_your_app_c5c6bb28": "1. Adicione esta chave ao seu app",
@@ -221,7 +221,7 @@
     "catalog_email_changed_to_1_s_2755e486": "Email changed to %1$s.",
     "catalog_email_code_5cb76e8c": "Código enviado por email",
     "catalog_email_me_a_code_cc025d42": "Envie um código por email",
-    "catalog_email_me_a_code_instead_44cc1833": "Envie um código por email em vez disso",
+    "catalog_use_different_methods_06280fea": "Usar outros métodos",
     "catalog_email_password_8973dcae": "Email & senha",
     "catalog_encrypted_history_keys_are_sent_and_the_aa611cee": "Encrypted history keys are sent and the new device is recorded as authorized.",
     "catalog_encryption_0af149c2": "Criptografia",

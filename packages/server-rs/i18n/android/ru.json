@@ -1,7 +1,7 @@
 {
   "code": "ru",
   "endonym": "Русский",
-  "rev": "d36c09e80fc1c46bb4624d4ec4fcfa146d26813b",
+  "rev": "309d422328175baccb94d60063c01db61058caea",
   "strings": {
     "app_name": "OrangChat",
     "catalog_1_add_this_key_to_your_app_c5c6bb28": "1. Добавьте этот ключ в приложение",
@@ -221,7 +221,7 @@
     "catalog_email_changed_to_1_s_2755e486": "Email changed to %1$s.",
     "catalog_email_code_5cb76e8c": "Код из письма",
     "catalog_email_me_a_code_cc025d42": "Отправить код на почту",
-    "catalog_email_me_a_code_instead_44cc1833": "Вместо этого отправить код на почту",
+    "catalog_use_different_methods_06280fea": "Использовать другие способы",
     "catalog_email_password_8973dcae": "Эл. почта & пароль",
     "catalog_encrypted_history_keys_are_sent_and_the_aa611cee": "Encrypted history keys are sent and the new device is recorded as authorized.",
     "catalog_encryption_0af149c2": "Шифрование",

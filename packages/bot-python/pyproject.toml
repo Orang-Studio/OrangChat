@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
@@ -8,20 +8,19 @@ version = "0.1.0"
 description = "Official Python SDK for building OrangChat bots - REST + realtime gateway."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
 keywords = ["orangchat", "bot", "chat", "sdk"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
-  "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Topic :: Communications :: Chat",
 ]
 dependencies = [
-  "aiohttp>=3.9",
-  "python-socketio[asyncio_client]>=5.11",
+  "aiohttp>=3.14.5",
+  "python-socketio[asyncio-client]>=5.18.1",
 ]
 
 [project.urls]

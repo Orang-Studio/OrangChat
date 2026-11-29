@@ -95,13 +95,11 @@ async fn proxied(state: &AppState, url: Option<&str>) -> AppResult<Option<String
 
 pub(crate) async fn fetch_html(mut url: Url) -> AppResult<(Url, String)> {
     for redirect_count in 0..=MAX_REDIRECTS {
-        let (host, address) = resolve_public_destination(&url).await?;
-        let client = reqwest::Client::builder()
-            .redirect(Policy::none())
+        let client = public_client_builder(&url)
+            .await?
             .connect_timeout(Duration::from_secs(4))
             .timeout(Duration::from_secs(8))
             .user_agent("OrangChat-LinkPreview/1.0")
-            .resolve(&host, address)
             .build()
             .map_err(|e| AppError::Internal(format!("preview client error: {e}")))?;
 
@@ -169,6 +167,14 @@ pub(crate) async fn fetch_html(mut url: Url) -> AppResult<(Url, String)> {
     Err(AppError::BadRequest("Unable to fetch link preview".into()))
 }
 
+pub(crate) async fn public_client_builder(url: &Url) -> AppResult<reqwest::ClientBuilder> {
+    let (host, address) = resolve_public_destination(url).await?;
+    Ok(reqwest::Client::builder()
+        .no_proxy()
+        .redirect(Policy::none())
+        .resolve(&host, address))
+}
+
 pub(crate) async fn resolve_public_destination(url: &Url) -> AppResult<(String, SocketAddr)> {
     if !matches!(url.scheme(), "http" | "https")
         || !url.username().is_empty()
@@ -181,10 +187,9 @@ pub(crate) async fn resolve_public_destination(url: &Url) -> AppResult<(String, 
 
     let host = url
         .host_str()
-        .ok_or_else(|| AppError::BadRequest("Preview URL has no host".into()))?
-        .trim_end_matches('.')
-        .to_ascii_lowercase();
-    if host == "localhost" || host.ends_with(".localhost") || host.ends_with(".local") {
+        .ok_or_else(|| AppError::BadRequest("Preview URL has no host".into()))?;
+    let name = host.trim_end_matches('.');
+    if name == "localhost" || name.ends_with(".localhost") || name.ends_with(".local") {
         return Err(AppError::BadRequest(
             "Private links cannot be previewed".into(),
         ));
@@ -198,17 +203,26 @@ pub(crate) async fn resolve_public_destination(url: &Url) -> AppResult<(String, 
         ));
     }
 
-    let addresses: Vec<SocketAddr> = tokio::net::lookup_host((host.as_str(), port))
+    let addresses = match url.host() {
+        Some(url::Host::Ipv4(ip)) => vec![SocketAddr::new(ip.into(), port)],
+        Some(url::Host::Ipv6(ip)) => vec![SocketAddr::new(ip.into(), port)],
+        _ => tokio::time::timeout(
+            Duration::from_secs(4),
+            tokio::net::lookup_host((host, port)),
+        )
         .await
-        .map_err(|_| AppError::BadRequest("Unable to resolve preview host".into()))?
-        .collect();
+        .ok()
+        .and_then(Result::ok)
+        .ok_or_else(|| AppError::BadRequest("Unable to resolve preview host".into()))?
+        .collect(),
+    };
     if addresses.is_empty() || addresses.iter().any(|addr| !is_public_ip(addr.ip())) {
         return Err(AppError::BadRequest(
             "Private links cannot be previewed".into(),
         ));
     }
 
-    Ok((host, addresses[0]))
+    Ok((host.to_owned(), addresses[0]))
 }
 
 pub(crate) fn is_public_ip(ip: IpAddr) -> bool {
@@ -241,13 +255,10 @@ fn is_public_ipv6(ip: Ipv6Addr) -> bool {
         return is_public_ipv4(mapped);
     }
     let segments = ip.segments();
-    !(ip.is_unspecified()
-        || ip.is_loopback()
-        || ip.is_multicast()
-        || (segments[0] & 0xfe00) == 0xfc00
-        || (segments[0] & 0xffc0) == 0xfe80
-        || (segments[0] & 0xffc0) == 0xfec0
-        || (segments[0] == 0x2001 && segments[1] == 0x0db8))
+    (segments[0] & 0xe000) == 0x2000
+        && segments[0] != 0x2002
+        && !(segments[0] == 0x2001 && matches!(segments[1], 0 | 0x0db8))
+        && !(segments[0] == 0x3fff && segments[1] & 0xf000 == 0)
 }
 
 fn parse_preview(page_url: &Url, html: &str) -> LinkPreview {
@@ -333,6 +344,8 @@ mod tests {
             "::1",
             "fc00::1",
             "fe80::1",
+            "64:ff9b::1",
+            "2002::1",
         ] {
             assert!(!is_public_ip(address.parse().unwrap()), "{address}");
         }

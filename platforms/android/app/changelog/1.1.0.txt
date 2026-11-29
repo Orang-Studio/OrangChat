@@ -1,0 +1,10 @@
+OrangChat 1.1.0 — Major UI, Stability & Community Update
+
+• Oranges.lt Obsidian Redesign: Sharp architectural obsidian UI across Settings, Server Settings, Profile, and borderless Login, with high-contrast monochrome buttons and text.
+• 14 Built-In Themes: Choose from 14 live color themes (Obsidian, Default Dark, Light, AMOLED, Midnight, Sunset, Forest, Sakura, Cyber, Nord, Crimson, Terminal, Oceanic, Solarized) in Settings → Appearance.
+• Community Tags: Server owners can create custom 2–4 character server tags with 16 selectable icons and custom colors; members can equip their favorite server's tag next to their name across chat, profiles, and DMs.
+• Redesigned Crisp Badges & Profile Effects: Pixel-sharp vector profile badges in bordered pill strips plus 8 Profile Effects (including ambient Ember Glow).
+• Premium Self Mini-Profile: Tap your footer profile for a web-matched card with banner, profile effects, badges, bio, activities, inline status switcher, and Copy User ID.
+• Advanced Server Settings: Tabbed management for Overview (banner, system & AFK channels), Community Tag, Channels (create/edit/reorder), Invites, Roles (with reorder), Members, Bans (list & unban), Custom Emojis, Soundboard, and filtered Audit Log.
+• Multi-Select Photo Picker: Pick multiple photos at once right from the chat paperclip menu.
+• Session Stability Fix: Rebuilt encrypted token & cookie persistence with proactive JWT refresh to stop random automatic log-offs.

@@ -1,8 +1,6 @@
-
 use std::io::Cursor;
 use std::path::PathBuf;
 use std::time::Duration;
-
 use axum::extract::{DefaultBodyLimit, Multipart, Path, Query, State};
 use axum::http::header::{
     CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_SECURITY_POLICY, CONTENT_TYPE,
@@ -15,24 +13,28 @@ use axum::{Json, Router};
 use chrono::{DateTime, Duration as ChronoDuration, NaiveDateTime, Utc};
 use serde::Deserialize;
 use serde_json::{json, Value};
-
 use crate::error::{AppError, AppResult};
+use crate::http::uploads::process_image_with_thumbhash;
 use crate::http::AuthUser;
-use crate::http::uploads::process_image;
 use crate::ids::cuid;
 use crate::services::attachment_crypto::ENVELOPE_OVERHEAD;
 use crate::services::cloudinary::public_id_from_url;
 use crate::services::image_moderation;
 use crate::services::rate_limit;
 use crate::state::AppState;
+use crate::thumbhash;
 use crate::timefmt::iso_opt;
+pub async fn ensure_schema(state: &AppState) -> AppResult<()> {
+    sqlx::query(r#"ALTER TABLE "PendingAttachment" ADD COLUMN IF NOT EXISTS "thumbhash" TEXT"#)
+        .execute(&state.pool)
+        .await?;
+    Ok(())
+}
 
 pub const MAX_LOCAL_ATTACHMENT: usize = 10 * 1024 * 1024 - ENVELOPE_OVERHEAD;
-
 pub const MAX_PER_MESSAGE: usize = 10;
 
 const ORANGMOVE_TOKEN_LEN: usize = 43;
-
 const MAX_MEDIA_SECS: f64 = 24.0 * 60.0 * 60.0;
 
 pub fn routes() -> Router<AppState> {
@@ -326,6 +328,7 @@ fn descriptor(
     height: Option<i32>,
     duration: Option<f64>,
     thumbnail_url: Option<&str>,
+    thumbhash: Option<&str>,
     storage: &str,
     flagged: bool,
     expires_at: Option<NaiveDateTime>,
@@ -340,6 +343,7 @@ fn descriptor(
         "height": height,
         "duration": duration,
         "thumbnailUrl": thumbnail_url,
+        "thumbhash": thumbhash,
         "storage": storage,
         "flagged": flagged,
         "expiresAt": iso_opt(expires_at),
@@ -357,6 +361,7 @@ async fn insert_pending(
     dims: Option<(u32, u32)>,
     duration: Option<f64>,
     thumbnail_url: Option<&str>,
+    thumbhash: Option<&str>,
     storage: &str,
     flagged: bool,
     expires_at: Option<NaiveDateTime>,
@@ -369,8 +374,8 @@ async fn insert_pending(
 
     sqlx::query(
         r#"INSERT INTO "PendingAttachment"
-             (id, "uploaderId", url, filename, "contentType", size, width, height, duration, "thumbnailUrl", storage, flagged, "expiresAt")
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)"#,
+             (id, "uploaderId", url, filename, "contentType", size, width, height, duration, "thumbnailUrl", thumbhash, storage, flagged, "expiresAt")
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)"#,
     )
     .bind(&id)
     .bind(uploader_id)
@@ -382,6 +387,7 @@ async fn insert_pending(
     .bind(height)
     .bind(duration)
     .bind(thumbnail_url)
+    .bind(thumbhash)
     .bind(storage)
     .bind(flagged)
     .bind(expires_at)
@@ -398,6 +404,7 @@ async fn insert_pending(
         height,
         duration,
         thumbnail_url,
+        thumbhash,
         storage,
         flagged,
         expires_at,
@@ -439,10 +446,14 @@ fn parse_duration(raw: Option<&str>, is_media: bool) -> AppResult<Option<f64>> {
     Ok(Some(seconds))
 }
 
-async fn store_thumbnail(state: &AppState, bytes: Vec<u8>) -> AppResult<String> {
-    let (out, ext) = tokio::task::spawn_blocking(move || process_image(&bytes, "avatar"))
-        .await
-        .map_err(|_| AppError::Internal("Thumbnail processing failed".into()))??;
+async fn store_thumbnail(
+    state: &AppState,
+    bytes: Vec<u8>,
+) -> AppResult<(String, Option<String>)> {
+    let (out, ext, hash) =
+        tokio::task::spawn_blocking(move || process_image_with_thumbhash(&bytes, "avatar"))
+            .await
+            .map_err(|_| AppError::Internal("Thumbnail processing failed".into()))??;
     let id = cuid();
 
     if let Some(cloudinary) = &state.cloudinary {
@@ -456,7 +467,7 @@ async fn store_thumbnail(state: &AppState, bytes: Vec<u8>) -> AppResult<String> 
             let _ = cloudinary.destroy(&public_id, "raw").await;
             return Err(e);
         }
-        return Ok(encrypted_delivery_url(&id, Some(ext)));
+        return Ok((encrypted_delivery_url(&id, Some(ext)), hash));
     }
 
     let name = format!("{id}.{ext}");
@@ -467,7 +478,7 @@ async fn store_thumbnail(state: &AppState, bytes: Vec<u8>) -> AppResult<String> 
     tokio::fs::write(dir.join(&name), &out)
         .await
         .map_err(|_| AppError::Internal("Failed to store thumbnail".into()))?;
-    Ok(format!("/attachments/{name}"))
+    Ok((format!("/attachments/{name}"), hash))
 }
 
 async fn upload_attachment(
@@ -490,6 +501,7 @@ async fn upload_attachment(
     let mut found: Option<(String, Vec<u8>)> = None;
     let mut duration_raw: Option<String> = None;
     let mut thumbnail: Option<(String, Vec<u8>)> = None;
+    let mut thumbhash_raw: Option<String> = None;
 
     while let Some(field) = multipart
         .next_field()
@@ -519,6 +531,9 @@ async fn upload_attachment(
                 })?;
                 thumbnail = Some((filename, data.to_vec()));
             }
+            Some("thumbhash") => {
+                thumbhash_raw = field.text().await.ok();
+            }
             _ => {}
         }
     }
@@ -541,8 +556,9 @@ async fn upload_attachment(
     let size = bytes.len() as i32;
     let id = cuid();
     let ext = safe_extension(&filename);
+    let client_thumbhash = thumbhash::sanitize_client_thumbhash(thumbhash_raw.as_deref());
 
-    let thumbnail_url = if is_media {
+    let (thumbnail_url, media_thumbhash) = if is_media {
         match thumbnail.filter(|(_, bytes)| !bytes.is_empty()) {
             Some((thumb_name, thumb)) => {
                 let thumb_type = content_type_for(&thumb_name);
@@ -553,21 +569,35 @@ async fn upload_attachment(
                 )
                 .await;
                 if flagged {
-                    None
+                    (None, None)
                 } else {
-                    Some(store_thumbnail(&state, thumb).await?)
+                    let (url, hash) = store_thumbnail(&state, thumb).await?;
+                    (Some(url), hash)
                 }
             }
-            None => None,
+            None => (None, None),
         }
     } else {
-        None
+        (None, None)
     };
 
     let flagged = if is_image {
         image_moderation::flag_bytes(state.image_moderation.as_deref(), &bytes, content_type).await
     } else {
         false
+    };
+
+    let computed_thumbhash = if is_image && !flagged {
+        let hash_bytes = bytes.clone();
+        tokio::task::spawn_blocking(move || thumbhash::from_image_bytes(&hash_bytes))
+            .await
+            .ok()
+            .flatten()
+            .or(client_thumbhash)
+    } else if is_media {
+        media_thumbhash.or(client_thumbhash)
+    } else {
+        None
     };
 
     if let Some(cloudinary) = state.cloudinary.clone() {
@@ -590,6 +620,7 @@ async fn upload_attachment(
             dims,
             duration,
             thumbnail_url.as_deref(),
+            computed_thumbhash.as_deref(),
             "cloudinary",
             flagged,
             None,
@@ -625,6 +656,7 @@ async fn upload_attachment(
         dims,
         duration,
         thumbnail_url.as_deref(),
+        computed_thumbhash.as_deref(),
         "local",
         flagged,
         None,
@@ -692,6 +724,7 @@ async fn upload_sealed(
             None,
             None,
             None,
+            None,
             "cloudinary",
             false,
             None,
@@ -722,6 +755,7 @@ async fn upload_sealed(
         None,
         None,
         None,
+        None,
         "local",
         false,
         None,
@@ -733,13 +767,95 @@ async fn upload_sealed(
     Ok(Json(result?))
 }
 
+pub(crate) async fn store_pending_media(
+    state: &AppState,
+    uploader_id: &str,
+    bytes: Vec<u8>,
+    filename: &str,
+    content_type: &str,
+    duration: Option<f64>,
+) -> AppResult<Value> {
+    if bytes.is_empty() {
+        return Err(AppError::BadRequest("File is empty".into()));
+    }
+    let filename = clean_filename(filename);
+    let size = i32::try_from(bytes.len())
+        .map_err(|_| AppError::BadRequest("Attachment is too large".into()))?;
+    let id = cuid();
+    let ext = safe_extension(&filename);
+
+    if let (Some(cloudinary), Some(cipher)) = (&state.cloudinary, &state.attachment_cipher) {
+        if bytes.len() <= MAX_LOCAL_ATTACHMENT {
+            let encrypted = cipher.encrypt(&bytes, &id)?;
+            let public_id = encrypted_public_id(&id);
+            if cloudinary.upload(encrypted, &public_id, "raw").await.is_ok() {
+                let delivery_url = encrypted_delivery_url(&id, ext.as_deref());
+                let result = insert_pending(
+                    state,
+                    uploader_id,
+                    &delivery_url,
+                    &filename,
+                    content_type,
+                    size,
+                    None,
+                    duration,
+                    None,
+                    None,
+                    "cloudinary",
+                    false,
+                    None,
+                )
+                .await;
+                if result.is_err() {
+                    let _ = cloudinary.destroy(&public_id, "raw").await;
+                }
+                return result;
+            }
+        }
+    }
+
+    let stored = match &ext {
+        Some(ext) => format!("{id}.{ext}"),
+        None => id,
+    };
+    let dir = attachments_dir();
+    tokio::fs::create_dir_all(&dir)
+        .await
+        .map_err(|_| AppError::Internal("Failed to store attachment".into()))?;
+    tokio::fs::write(dir.join(&stored), &bytes)
+        .await
+        .map_err(|_| AppError::Internal("Failed to store attachment".into()))?;
+
+    let url = format!("/attachments/{stored}");
+    let result = insert_pending(
+        state,
+        uploader_id,
+        &url,
+        &filename,
+        content_type,
+        size,
+        None,
+        duration,
+        None,
+        None,
+        "local",
+        false,
+        None,
+    )
+    .await;
+    if result.is_err() {
+        let _ = tokio::fs::remove_file(dir.join(&stored)).await;
+    }
+    result
+}
+
 const PENDING_TTL_HOURS: i64 = 24;
 
 pub async fn sweep_pending(state: &AppState) -> AppResult<u64> {
     let cutoff = Utc::now().naive_utc() - ChronoDuration::hours(PENDING_TTL_HOURS);
     let stale: Vec<(String, String)> = sqlx::query_as(
         r#"DELETE FROM "PendingAttachment"
-            WHERE "createdAt" < $1
+            WHERE "createdAt" < $1 AND NOT vault
         RETURNING url, storage"#,
     )
     .bind(cutoff)
@@ -786,6 +902,8 @@ struct ExternalBody {
     duration: Option<f64>,
     #[serde(rename = "thumbnailId", default)]
     thumbnail_id: Option<String>,
+    #[serde(default)]
+    thumbhash: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -860,20 +978,20 @@ async fn register_external(
         _ => None,
     };
 
-    let thumbnail_url = match &body.thumbnail_id {
+    let (thumbnail_url, thumb_thumbhash) = match &body.thumbnail_id {
         Some(thumb_id) if is_media => {
-            let claimed: Option<(String, bool)> = sqlx::query_as(
+            let claimed: Option<(String, bool, Option<String>)> = sqlx::query_as(
                 r#"DELETE FROM "PendingAttachment"
-                    WHERE id = $1 AND "uploaderId" = $2
-                RETURNING url, flagged"#,
+                    WHERE id = $1 AND "uploaderId" = $2 AND NOT vault
+                RETURNING url, flagged, thumbhash"#,
             )
             .bind(thumb_id)
             .bind(&user.user_id)
             .fetch_optional(&state.pool)
             .await?;
             match claimed {
-                Some((url, flagged)) if !flagged => Some(url),
-                Some(_) => None,
+                Some((url, flagged, th)) if !flagged => (Some(url), th),
+                Some(_) => (None, None),
                 None => {
                     return Err(AppError::BadRequest(
                         "That preview does not exist or was already used".into(),
@@ -881,7 +999,7 @@ async fn register_external(
                 }
             }
         }
-        _ => None,
+        _ => (None, None),
     };
 
     let url = format!("/orangmove/file/{token}");
@@ -897,6 +1015,13 @@ async fn register_external(
         false
     };
 
+    let external_thumbhash = if flagged {
+        None
+    } else {
+        thumb_thumbhash
+            .or_else(|| thumbhash::sanitize_client_thumbhash(body.thumbhash.as_deref()))
+    };
+
     Ok(Json(
         insert_pending(
             &state,
@@ -908,6 +1033,7 @@ async fn register_external(
             None,
             duration,
             thumbnail_url.as_deref(),
+            external_thumbhash.as_deref(),
             "orangmove",
             flagged,
             Some(expires_at),

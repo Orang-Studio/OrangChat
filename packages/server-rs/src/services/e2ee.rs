@@ -2,7 +2,7 @@ use base64::Engine;
 use p256::ecdsa::signature::Verifier;
 use p256::ecdsa::{Signature, VerifyingKey};
 use p256::pkcs8::DecodePublicKey;
-use rand::RngCore;
+use rand::Rng;
 use redis::AsyncCommands;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -155,7 +155,7 @@ pub struct BundleInput {
     pub bundle_sig: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LogEntryInput {
     pub payload: String,
@@ -286,6 +286,25 @@ fn parse_log_entry(input: &LogEntryInput) -> AppResult<ParsedLogEntry> {
     })
 }
 
+pub fn validate_device_keys(
+    ik_sig_pub_b64: &str,
+    ik_dh_pub_b64: &str,
+) -> AppResult<(Vec<u8>, Vec<u8>)> {
+    let ik_sig_pub = decode_b64("ikSigPub", ik_sig_pub_b64)?;
+    let ik_dh_pub = decode_b64("ikDhPub", ik_dh_pub_b64)?;
+    if VerifyingKey::from_public_key_der(&ik_sig_pub).is_err() {
+        return Err(AppError::BadRequest(
+            "ikSigPub is not a P-256 SPKI key".into(),
+        ));
+    }
+    if p256::PublicKey::from_public_key_der(&ik_dh_pub).is_err() {
+        return Err(AppError::BadRequest(
+            "ikDhPub is not a P-256 SPKI key".into(),
+        ));
+    }
+    Ok((ik_sig_pub, ik_dh_pub))
+}
+
 async fn head(state: &AppState, user_id: &str) -> AppResult<Option<(i32, Vec<u8>)>> {
     let row: Option<(i32, Vec<u8>)> = sqlx::query_as(
         r#"SELECT seq, "entryHash" FROM "DeviceLogEntry"
@@ -295,6 +314,13 @@ async fn head(state: &AppState, user_id: &str) -> AppResult<Option<(i32, Vec<u8>
     .fetch_optional(&state.pool)
     .await?;
     Ok(row)
+}
+
+pub async fn log_head(state: &AppState, user_id: &str) -> AppResult<Option<LogHeadDto>> {
+    Ok(head(state, user_id).await?.map(|(seq, hash)| LogHeadDto {
+        seq,
+        entry_hash: encode_b64(&hash),
+    }))
 }
 
 fn check_chain(
@@ -671,7 +697,7 @@ pub fn valid_transfer_id(value: &str) -> bool {
 
 pub fn new_transfer_id() -> String {
     let mut bytes = [0u8; 16];
-    rand::thread_rng().fill_bytes(&mut bytes);
+    rand::rng().fill_bytes(&mut bytes);
     hex::encode(bytes)
 }
 
@@ -696,7 +722,7 @@ pub async fn issue_transfer_grant(
         return Err(AppError::BadRequest("Malformed transfer id".into()));
     }
     let mut bytes = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut bytes);
+    rand::rng().fill_bytes(&mut bytes);
     let grant = hex::encode(bytes);
 
     let record = GrantRecord {
@@ -859,7 +885,7 @@ pub async fn mint_epoch(
     owned_active_device(state, user_id, &input.created_by).await?;
 
     let recipients = member_devices(state, channel_id).await?;
-    let mut decoded = Vec::with_capacity(input.envelopes.len());
+    let mut decoded = Vec::with_capacity(input.envelopes.len().min(MAX_ENVELOPES_PER_EPOCH));
     for envelope in &input.envelopes {
         if !recipients.iter().any(|d| d.id == envelope.device_id) {
             return Err(AppError::BadRequest(
@@ -965,7 +991,7 @@ pub async fn epoch_keys(
 
     let rows: Vec<(ChannelEpochRow, KeyEnvelopeRow)> = sqlx::query_as::<_, EpochKeyRow>(
         r#"SELECT e.id AS "epochRowId", e."channelId", e.epoch, e."createdAt", e."createdBy",
-                  k.id AS "envelopeId", k."epochId", k."deviceId", k."ephemeralPub",
+                  k."epochId", k."deviceId", k."ephemeralPub",
                   k."wrapNonce", k.wrapped
            FROM "ChannelEpoch" e
            JOIN "KeyEnvelope" k ON k."epochId" = e.id
@@ -1001,8 +1027,6 @@ struct EpochKeyRow {
     created_at: chrono::NaiveDateTime,
     #[sqlx(rename = "createdBy")]
     created_by: String,
-    #[sqlx(rename = "envelopeId")]
-    envelope_id: String,
     #[sqlx(rename = "epochId")]
     epoch_id: String,
     #[sqlx(rename = "deviceId")]
@@ -1025,7 +1049,6 @@ impl EpochKeyRow {
                 created_by: self.created_by,
             },
             KeyEnvelopeRow {
-                id: self.envelope_id,
                 epoch_id: self.epoch_id,
                 device_id: self.device_id,
                 ephemeral_pub: self.ephemeral_pub,

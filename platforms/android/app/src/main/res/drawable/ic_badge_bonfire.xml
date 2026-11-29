@@ -1,0 +1,73 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M2,12 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0 Z"
+        android:strokeColor="#FF450A0A"
+        android:strokeAlpha="0.36"
+        android:strokeWidth="0.9">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="4"
+                android:startY="2"
+                android:endX="20"
+                android:endY="22">
+                <item android:offset="0" android:color="#FFFF8A3D" />
+                <item android:offset="0.48" android:color="#FFEA580C" />
+                <item android:offset="1" android:color="#FF991B1B" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M3.15,12 a8.85,8.85 0 1,0 17.7,0 a8.85,8.85 0 1,0 -17.7,0 Z"
+        android:strokeWidth="0.85">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="12"
+                android:startY="2"
+                android:endX="12"
+                android:endY="22">
+                <item android:offset="0" android:color="#F2FED7AA" />
+                <item android:offset="1" android:color="#B87F1D1D" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- crossed campfire logs -->
+    <path
+        android:pathData="M7.6,18.2l8.8,-2.7"
+        android:strokeColor="#FFFDE68A"
+        android:strokeAlpha="0.85"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M16.4,18.2l-8.8,-2.7"
+        android:strokeColor="#FFFED7AA"
+        android:strokeAlpha="0.85"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round" />
+    <!-- outer glowing flame -->
+    <path
+        android:pathData="M12.3,5.1c0.15,2.4 -1.5,3.65 -2.3,4.85 -0.85,1.25 -1.4,2.4 -1.2,3.85 0.22,1.65 1.55,2.85 3.25,2.85 2.05,0 3.55,-1.55 3.55,-3.6 0,-1.65 -0.85,-3.05 -1.75,-4.15 -0.15,0.8 -0.65,1.35 -1.2,1.5 0.5,-1.5 0.45,-3.65 -0.35,-5.3z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="12"
+                android:startY="5.2"
+                android:endX="12"
+                android:endY="16.8">
+                <item android:offset="0" android:color="#FFFFFBEB" />
+                <item android:offset="0.55" android:color="#FFFDE047" />
+                <item android:offset="1" android:color="#FFFB923C" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- luminous inner core -->
+    <path
+        android:pathData="M12.05,11.2c-0.85,0.85 -1.4,1.75 -1.25,2.75 0.12,0.82 0.78,1.4 1.55,1.4 0.85,0 1.45,-0.68 1.45,-1.55 0,-0.95 -0.75,-1.85 -1.75,-2.6z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

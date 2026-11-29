@@ -3,6 +3,7 @@ pub mod auth;
 pub mod bots;
 pub mod channels;
 pub mod connections;
+pub mod diagnostics;
 pub mod dms;
 pub mod drafts;
 pub mod e2ee;
@@ -10,6 +11,7 @@ pub mod emojis;
 pub mod events;
 pub mod friends;
 pub mod i18n;
+pub mod integrations;
 pub mod profile_widgets;
 pub mod link_previews;
 pub mod media_proxy;
@@ -21,9 +23,12 @@ pub mod servers;
 pub mod sounds;
 pub mod updates;
 pub mod uploads;
+pub mod users;
+pub mod vault;
 
 use std::convert::Infallible;
 use std::net::SocketAddr;
+use std::time::Instant;
 
 use axum::extract::{ConnectInfo, FromRequestParts, Request, State};
 use axum::http::request::Parts;
@@ -35,7 +40,7 @@ use axum::{Json, Router};
 use serde_json::json;
 use tower_http::cors::CorsLayer;
 
-use crate::auth::verify_access_token;
+use crate::auth::verify_access_token_with_epoch;
 use crate::error::AppError;
 use crate::services::rate_limit;
 use crate::services::update_policy;
@@ -58,7 +63,6 @@ impl AuthUser {
     }
 }
 
-#[axum::async_trait]
 impl FromRequestParts<AppState> for AuthUser {
     type Rejection = AppError;
 
@@ -85,7 +89,7 @@ impl FromRequestParts<AppState> for AuthUser {
         let token = header
             .strip_prefix("Bearer ")
             .ok_or_else(|| AppError::Unauthorized("Missing access token".into()))?;
-        let claims = verify_access_token(&state.config, token)?;
+        let claims = verify_access_token_with_epoch(state, token).await?;
         let verified: Option<bool> =
             sqlx::query_scalar(r#"SELECT "emailVerifiedAt" IS NOT NULL FROM "User" WHERE id = $1"#)
                 .bind(&claims.sub)
@@ -118,7 +122,6 @@ pub async fn deny_bots(req: Request, next: Next) -> Result<Response, AppError> {
 
 pub struct OptionalAuthUser(pub Option<String>);
 
-#[axum::async_trait]
 impl FromRequestParts<AppState> for OptionalAuthUser {
     type Rejection = std::convert::Infallible;
 
@@ -137,32 +140,40 @@ impl FromRequestParts<AppState> for OptionalAuthUser {
 
 pub struct ClientIp(pub String);
 
-fn client_ip(headers: &HeaderMap, peer: Option<&SocketAddr>) -> String {
-    if let Some(ip) = headers.get("x-real-ip").and_then(|v| v.to_str().ok()) {
-        let ip = ip.trim();
-        if !ip.is_empty() {
-            return ip.to_string();
+fn client_ip(headers: &HeaderMap, peer: Option<&SocketAddr>, trusted_proxies: &[std::net::IpAddr]) -> String {
+    let peer_ip = peer.map(|p| p.ip());
+    let trusted = peer_ip.map(|ip| trusted_proxies.iter().any(|t| t == &ip)).unwrap_or(false);
+    if trusted {
+        if let Some(ip) = headers.get("x-real-ip").and_then(|v| v.to_str().ok()) {
+            let ip = ip.trim();
+            if !ip.is_empty() {
+                if let Ok(parsed) = ip.parse::<std::net::IpAddr>() {
+                    return parsed.to_string();
+                }
+            }
+        }
+        if let Some(fwd) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
+            if let Some(last) = fwd.rsplit(',').map(str::trim).find(|s| !s.is_empty()) {
+                if let Ok(parsed) = last.parse::<std::net::IpAddr>() {
+                    return parsed.to_string();
+                }
+            }
         }
     }
-    if let Some(fwd) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
-        if let Some(last) = fwd.rsplit(',').map(str::trim).find(|s| !s.is_empty()) {
-            return last.to_string();
-        }
-    }
-    peer.map(|p| p.ip().to_string())
+    peer_ip
+        .map(|p| p.to_string())
         .unwrap_or_else(|| "unknown".to_string())
 }
 
-#[axum::async_trait]
-impl<S: Send + Sync> FromRequestParts<S> for ClientIp {
+impl FromRequestParts<AppState> for ClientIp {
     type Rejection = Infallible;
 
-    async fn from_request_parts(parts: &mut Parts, _state: &S) -> Result<Self, Self::Rejection> {
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
         let peer = parts
             .extensions
             .get::<ConnectInfo<SocketAddr>>()
             .map(|ci| ci.0);
-        Ok(ClientIp(client_ip(&parts.headers, peer.as_ref())))
+        Ok(ClientIp(client_ip(&parts.headers, peer.as_ref(), &state.config.trusted_proxies)))
     }
 }
 
@@ -203,6 +214,55 @@ pub async fn api_rate_limit(
     Ok(next.run(req).await)
 }
 
+pub async fn request_logging(req: Request, next: Next) -> Response {
+    let method = req.method().clone();
+    let path = req.uri().path().to_string();
+    let started = Instant::now();
+    let res = next.run(req).await;
+    let status = res.status().as_u16();
+    let latency_ms = started.elapsed().as_millis() as u64;
+
+    if status >= 500 {
+        tracing::error!(
+            target: "orangchat::http",
+            method = %method,
+            path = %path,
+            status,
+            latency_ms,
+            "http request failed"
+        );
+    } else if status >= 400 {
+        tracing::warn!(
+            target: "orangchat::http",
+            method = %method,
+            path = %path,
+            status,
+            latency_ms,
+            "http client error"
+        );
+    } else if path.starts_with("/api/auth/") {
+        tracing::info!(
+            target: "orangchat::http",
+            method = %method,
+            path = %path,
+            status,
+            latency_ms,
+            "auth request"
+        );
+    } else {
+        tracing::debug!(
+            target: "orangchat::http",
+            method = %method,
+            path = %path,
+            status,
+            latency_ms,
+            "http request"
+        );
+    }
+
+    res
+}
+
 pub fn cors_layer(state: &AppState) -> CorsLayer {
     CorsLayer::new()
         .allow_origin(
@@ -239,7 +299,9 @@ pub fn router(state: AppState) -> Router {
         .merge(drafts::routes())
         .merge(e2ee::routes())
         .merge(friends::routes())
+        .merge(users::routes())
         .merge(push::routes())
+        .merge(vault::routes())
         .route_layer(axum::middleware::from_fn(deny_bots));
 
     let api = Router::new()
@@ -254,6 +316,7 @@ pub fn router(state: AppState) -> Router {
         .merge(dms::routes())
         .merge(emojis::routes())
         .merge(events::routes())
+        .merge(integrations::routes())
         .merge(link_previews::routes())
         .merge(media_proxy::routes())
         .merge(roles::routes())
@@ -266,6 +329,7 @@ pub fn router(state: AppState) -> Router {
             require_supported_client,
         ))
         .merge(updates::routes())
+        .merge(diagnostics::routes())
         .merge(i18n::routes())
         .merge(profile_widgets::routes())
         .layer(axum::middleware::from_fn_with_state(
@@ -276,6 +340,7 @@ pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/health", get(health))
         .nest("/api", api)
+        .layer(axum::middleware::from_fn(request_logging))
         .with_state(state)
 }
 
@@ -297,7 +362,6 @@ async fn health(State(state): State<AppState>) -> impl IntoResponse {
         "version": env!("CARGO_PKG_VERSION"),
     }))
 }
-
 
 pub fn valid_email(s: &str) -> bool {
     let parts: Vec<&str> = s.split('@').collect();
@@ -379,30 +443,45 @@ mod client_ip_tests {
     }
 
     #[test]
-    fn prefers_x_real_ip() {
+    fn ignores_headers_when_untrusted() {
         let h = headers(&[("x-real-ip", "1.2.3.4"), ("x-forwarded-for", "9.9.9.9")]);
-        assert_eq!(client_ip(&h, Some(&peer())), "1.2.3.4");
+        assert_eq!(client_ip(&h, Some(&peer()), &[]), "10.0.0.9");
     }
 
     #[test]
-    fn falls_back_to_the_last_forwarded_for_entry() {
+    fn trusts_headers_from_trusted_proxy() {
+        let h = headers(&[("x-real-ip", "1.2.3.4"), ("x-forwarded-for", "9.9.9.9")]);
+        let trusted = vec!["10.0.0.9".parse().unwrap()];
+        assert_eq!(client_ip(&h, Some(&peer()), &trusted), "1.2.3.4");
+    }
+
+    #[test]
+    fn trusted_proxy_uses_last_forwarded_for_entry() {
         let h = headers(&[("x-forwarded-for", "6.6.6.6, 1.2.3.4")]);
-        assert_eq!(client_ip(&h, Some(&peer())), "1.2.3.4");
+        let trusted = vec!["10.0.0.9".parse().unwrap()];
+        assert_eq!(client_ip(&h, Some(&peer()), &trusted), "1.2.3.4");
+    }
+
+    #[test]
+    fn rejects_garbage_headers_from_trusted_proxy() {
+        let h = headers(&[("x-real-ip", "not-an-ip")]);
+        let trusted = vec!["10.0.0.9".parse().unwrap()];
+        assert_eq!(client_ip(&h, Some(&peer()), &trusted), "10.0.0.9");
     }
 
     #[test]
     fn falls_back_to_the_peer_address() {
-        assert_eq!(client_ip(&headers(&[]), Some(&peer())), "10.0.0.9");
+        assert_eq!(client_ip(&headers(&[]), Some(&peer()), &[]), "10.0.0.9");
     }
 
     #[test]
     fn empty_headers_do_not_shadow_the_peer() {
         let h = headers(&[("x-real-ip", "  "), ("x-forwarded-for", "")]);
-        assert_eq!(client_ip(&h, Some(&peer())), "10.0.0.9");
+        assert_eq!(client_ip(&h, Some(&peer()), &[]), "10.0.0.9");
     }
 
     #[test]
     fn unknown_when_there_is_nothing_to_go_on() {
-        assert_eq!(client_ip(&headers(&[]), None), "unknown");
+        assert_eq!(client_ip(&headers(&[]), None, &[]), "unknown");
     }
 }

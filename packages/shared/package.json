@@ -1,6 +1,6 @@
 {
   "name": "@orangchat/shared",
-  "version": "0.0.0",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "main": "./src/index.ts",
@@ -12,14 +12,15 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "typecheck:tsc": "tsc --noEmit",
     "build": "tsc",
     "test": "vitest run"
   },
   "dependencies": {
-    "zod": "^4.6.6"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "typescript": "^5.7.2",
-    "vitest": "^4.1.11"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

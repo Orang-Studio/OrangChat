@@ -1,4 +1,3 @@
-
 use crate::auth;
 use crate::error::{AppError, AppResult};
 use crate::ids::cuid;
@@ -92,7 +91,9 @@ pub async fn set_lockdown(
     .await?;
 
     if on {
-        auth::revoke_all_refresh_tokens(state, user_id, keep_jti).await
+        let revoked = auth::revoke_all_refresh_tokens(state, user_id, keep_jti).await?;
+        let _ = auth::bump_access_epoch(state, user_id).await;
+        Ok(revoked)
     } else {
         Ok(0)
     }
@@ -132,6 +133,9 @@ pub async fn delete_account(state: &AppState, user_id: &str) -> AppResult<()> {
              bio = NULL,
              pronouns = NULL,
              "accentColor" = NULL,
+             "nameColor" = NULL,
+             "nameColorEnd" = NULL,
+             "nameFont" = NULL,
              "customCss" = NULL,
              "profileCss" = NULL,
              badges = '{}',
@@ -157,7 +161,9 @@ pub async fn delete_account(state: &AppState, user_id: &str) -> AppResult<()> {
         r#"DELETE FROM "ServerMember" WHERE "userId" = $1"#,
         r#"DELETE FROM "ChannelParticipant" WHERE "userId" = $1"#,
         r#"DELETE FROM "Invite" WHERE "inviterId" = $1"#,
-        r#"DELETE FROM "PendingAttachment" WHERE "uploaderId" = $1"#,
+        r#"DELETE FROM "StorageKeyEnvelope" WHERE "userId" = $1"#,
+        r#"DELETE FROM "UserVault" WHERE "userId" = $1"#,
+        r#"UPDATE "PendingAttachment" SET vault = false, "createdAt" = 'epoch' WHERE "uploaderId" = $1"#,
     ] {
         sqlx::query(stmt).bind(user_id).execute(&mut *tx).await?;
     }
@@ -176,6 +182,7 @@ pub async fn delete_account(state: &AppState, user_id: &str) -> AppResult<()> {
     tx.commit().await?;
 
     auth::revoke_all_refresh_tokens(state, user_id, None).await?;
+    let _ = auth::bump_access_epoch(state, user_id).await;
 
     Ok(())
 }

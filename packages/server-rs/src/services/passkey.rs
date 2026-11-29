@@ -1,4 +1,3 @@
-
 use redis::AsyncCommands;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -37,7 +36,8 @@ enum Ceremony {
 pub fn webauthn(state: &AppState) -> AppResult<Webauthn> {
     let origin = Url::parse(&state.config.client_origin)
         .map_err(|e| AppError::Internal(format!("passkey: CLIENT_ORIGIN is not a url: {e}")))?;
-    if origin.scheme() != "https" {
+    let is_localhost = matches!(origin.host_str(), Some("localhost" | "127.0.0.1"));
+    if origin.scheme() != "https" && !is_localhost {
         return Err(AppError::Internal(
             "passkey: CLIENT_ORIGIN must be https - passkeys require a secure origin".into(),
         ));
@@ -74,12 +74,10 @@ async fn park(state: &AppState, ceremony: &Ceremony) -> AppResult<String> {
 
 async fn take(state: &AppState, token: &str) -> AppResult<Ceremony> {
     let mut con = state.rd();
-    let raw: Option<String> = con.get(key(token)).await?;
-    let _: () = con.del(key(token)).await?;
+    let raw: Option<String> = con.get_del(key(token)).await?;
     raw.and_then(|r| serde_json::from_str(&r).ok())
         .ok_or_else(|| AppError::BadRequest("That took too long - start again".into()))
 }
-
 
 pub async fn list(state: &AppState, user_id: &str) -> AppResult<Vec<PasskeyRow>> {
     Ok(sqlx::query_as(
@@ -201,7 +199,6 @@ pub async fn remove(state: &AppState, user_id: &str, id: &str) -> AppResult<()> 
     }
     Ok(())
 }
-
 
 pub async fn start_discoverable(state: &AppState) -> AppResult<(serde_json::Value, String)> {
     let (challenge, auth) = webauthn(state)?

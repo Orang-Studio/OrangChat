@@ -1,4 +1,3 @@
-
 use chrono::Utc;
 use jsonwebtoken::{encode, EncodingKey, Header};
 use redis::AsyncCommands;
@@ -176,12 +175,10 @@ pub fn mint_voice_token(
         },
     };
     let secret = cfg.livekit_api_secret.clone().unwrap();
-    let token = encode(
-        &Header::default(),
-        &claims,
-        &EncodingKey::from_secret(secret.as_bytes()),
-    )
-    .map_err(|e| AppError::Internal(format!("livekit token: {e}")))?;
+    let key = EncodingKey::from_secret(secret.as_bytes())
+        .map_err(|e| AppError::Internal(format!("livekit token: {e}")))?;
+    let token = encode(&Header::default(), &claims, &key)
+        .map_err(|e| AppError::Internal(format!("livekit token: {e}")))?;
     Ok((token, cfg.livekit_url.clone().unwrap()))
 }
 

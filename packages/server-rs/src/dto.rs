@@ -1,8 +1,7 @@
-
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
 
-use crate::http::media_proxy::same_origin_asset;
+use crate::http::media_proxy::{initial_avatar_url, same_origin_asset};
 use crate::models::*;
 use crate::permissions;
 use crate::services::server;
@@ -14,6 +13,10 @@ pub struct ActivityDto {
     pub kind: String,
     pub name: String,
     pub details: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub album: Option<String>,
     pub url: Option<String>,
     pub image_url: Option<String>,
     pub started_at: Option<String>,
@@ -33,11 +36,15 @@ pub struct UserDto {
     pub bio: Option<String>,
     pub banner_url: Option<String>,
     pub accent_color: Option<i32>,
+    pub name_color: Option<i32>,
+    pub name_color_end: Option<i32>,
+    pub name_font: Option<String>,
     pub pronouns: Option<String>,
     pub profile_css: Option<String>,
     pub profile_widgets: Json,
     pub profile_fields: Json,
     pub badges: Vec<String>,
+    pub community_tag: Option<Json>,
     pub bot: bool,
     pub created_at: String,
 }
@@ -55,11 +62,16 @@ pub struct SelfUserDto {
     pub bio: Option<String>,
     pub banner_url: Option<String>,
     pub accent_color: Option<i32>,
+    pub name_color: Option<i32>,
+    pub name_color_end: Option<i32>,
+    pub name_font: Option<String>,
     pub pronouns: Option<String>,
     pub profile_css: Option<String>,
     pub profile_widgets: Json,
     pub profile_fields: Json,
     pub badges: Vec<String>,
+    pub community_tag: Option<Json>,
+    pub community_tag_server_id: Option<String>,
     pub created_at: String,
     pub email: String,
     pub custom_css: Option<String>,
@@ -67,6 +79,7 @@ pub struct SelfUserDto {
     pub dm_privacy: String,
     pub friend_request_privacy: String,
     pub typing_indicators: bool,
+    pub typing_text: Option<String>,
     pub notify_friend_requests: bool,
     pub notify_friend_accepted: bool,
     pub notify_friend_online: bool,
@@ -75,6 +88,7 @@ pub struct SelfUserDto {
     pub two_factor_enabled: bool,
     pub has_password: bool,
     pub lockdown: bool,
+    pub vanity_beta_access: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -118,6 +132,11 @@ pub struct ServerDto {
     pub afk_channel_id: Option<String>,
     pub afk_timeout: i32,
     pub default_message_notifications: String,
+    pub vanity_code: Option<String>,
+    pub vanity_invite_enabled: bool,
+    pub community_tag: Option<String>,
+    pub community_tag_icon: Option<String>,
+    pub community_tag_color: Option<i32>,
     pub owner_id: String,
     pub created_at: String,
 }
@@ -152,6 +171,7 @@ pub struct RoleDto {
     pub position: i32,
     pub hoist: bool,
     pub mentionable: bool,
+    pub icon: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -405,29 +425,46 @@ pub struct InvitePreviewDto {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct CommunityTagPreviewDto {
+    pub server_id: String,
+    pub server_name: String,
+    pub icon_url: Option<String>,
+    pub member_count: i64,
+    pub tag: String,
+    pub icon: String,
+    pub color: Option<i32>,
+    pub is_member: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Page<T: Serialize> {
     pub items: Vec<T>,
     pub next_cursor: Option<String>,
 }
-
 
 pub fn to_user(u: &UserRow) -> UserDto {
     UserDto {
         id: u.id.clone(),
         username: u.username.clone(),
         display_name: u.display_name.clone(),
-        avatar_url: same_origin_asset(u.avatar_url.as_deref(), "avatar", &u.id),
+        avatar_url: same_origin_asset(u.avatar_url.as_deref(), "avatar", &u.id)
+            .or_else(|| Some(initial_avatar_url(&u.id, &u.display_name))),
         status: u.status.clone(),
         devices: Vec::new(),
         activities: Vec::new(),
         bio: u.bio.clone(),
         banner_url: same_origin_asset(u.banner_url.as_deref(), "banner", &u.id),
         accent_color: u.accent_color,
+        name_color: u.name_color,
+        name_color_end: u.name_color_end,
+        name_font: u.name_font.clone(),
         pronouns: u.pronouns.clone(),
         profile_css: u.profile_css.clone(),
         profile_widgets: u.profile_widgets.clone(),
         profile_fields: u.profile_fields.clone(),
         badges: u.badges.clone(),
+        community_tag: u.community_tag.clone(),
         bot: u.is_bot,
         created_at: iso(u.created_at),
     }
@@ -438,18 +475,24 @@ pub fn to_self_user(u: &UserRow) -> SelfUserDto {
         id: u.id.clone(),
         username: u.username.clone(),
         display_name: u.display_name.clone(),
-        avatar_url: same_origin_asset(u.avatar_url.as_deref(), "avatar", &u.id),
+        avatar_url: same_origin_asset(u.avatar_url.as_deref(), "avatar", &u.id)
+            .or_else(|| Some(initial_avatar_url(&u.id, &u.display_name))),
         status: u.status.clone(),
         devices: Vec::new(),
         activities: Vec::new(),
         bio: u.bio.clone(),
         banner_url: same_origin_asset(u.banner_url.as_deref(), "banner", &u.id),
         accent_color: u.accent_color,
+        name_color: u.name_color,
+        name_color_end: u.name_color_end,
+        name_font: u.name_font.clone(),
         pronouns: u.pronouns.clone(),
         profile_css: u.profile_css.clone(),
         profile_widgets: u.profile_widgets.clone(),
         profile_fields: u.profile_fields.clone(),
         badges: u.badges.clone(),
+        community_tag: u.community_tag.clone(),
+        community_tag_server_id: u.community_tag_server_id.clone(),
         created_at: iso(u.created_at),
         email: u.email.clone(),
         custom_css: u.custom_css.clone(),
@@ -457,6 +500,7 @@ pub fn to_self_user(u: &UserRow) -> SelfUserDto {
         dm_privacy: u.dm_privacy.clone(),
         friend_request_privacy: u.friend_request_privacy.clone(),
         typing_indicators: u.typing_indicators,
+        typing_text: u.typing_text.clone(),
         notify_friend_requests: u.notify_friend_requests,
         notify_friend_accepted: u.notify_friend_accepted,
         notify_friend_online: u.notify_friend_online,
@@ -465,6 +509,7 @@ pub fn to_self_user(u: &UserRow) -> SelfUserDto {
         two_factor_enabled: u.totp_enabled,
         has_password: u.password_hash.is_some(),
         lockdown: u.lockdown_at.is_some(),
+        vanity_beta_access: server::is_vanity_private_tester(&u.username),
     }
 }
 
@@ -508,6 +553,11 @@ pub fn to_server(s: &ServerRow) -> ServerDto {
         afk_channel_id: s.afk_channel_id.clone(),
         afk_timeout: s.afk_timeout,
         default_message_notifications: s.default_message_notifications.clone(),
+        vanity_code: s.vanity_code.clone(),
+        vanity_invite_enabled: s.vanity_invite_enabled,
+        community_tag: s.community_tag.clone(),
+        community_tag_icon: s.community_tag_icon.clone(),
+        community_tag_color: s.community_tag_color,
         owner_id: s.owner_id.clone(),
         created_at: iso(s.created_at),
     }
@@ -595,6 +645,7 @@ pub fn to_role(r: &RoleRow) -> RoleDto {
         position: r.position,
         hoist: r.hoist,
         mentionable: r.mentionable,
+        icon: r.icon.clone(),
     }
 }
 
@@ -655,6 +706,25 @@ pub fn to_invite_preview(p: &server::InvitePreview) -> InvitePreviewDto {
         inviter_name: p.inviter.as_ref().map(|u| u.display_name.clone()),
         expires_at: iso_opt(p.invite.expires_at),
         status: p.status.as_str().to_string(),
+    }
+}
+
+pub fn to_community_tag_preview(p: &server::CommunityTagPreview) -> CommunityTagPreviewDto {
+    CommunityTagPreviewDto {
+        server_id: p.server.id.clone(),
+        server_name: p.server.name.clone(),
+        icon_url: same_origin_asset(p.server.icon_url.as_deref(), "server-icon", &p.server.id),
+        member_count: p.member_count,
+        tag: p.tag.clone(),
+        icon: p
+            .server
+            .community_tag_icon
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .unwrap_or("star")
+            .to_string(),
+        color: p.server.community_tag_color,
+        is_member: p.is_member,
     }
 }
 

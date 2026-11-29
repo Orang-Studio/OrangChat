@@ -4,16 +4,13 @@ import { Rest } from './rest.js';
 import type { BotMessage, ClientEvents, Message, ReactionEvent, TypingEvent, User } from './types.js';
 
 export interface ClientOptions {
-
   token: string;
-
   baseUrl?: string;
 }
 
 const DEFAULT_BASE_URL = 'https://orangchat.lt';
 
 type Handler = (...args: never[]) => void;
-
 
 export class Client {
   readonly rest: Rest;
@@ -30,7 +27,6 @@ export class Client {
     this.rest = new Rest(`${this.baseUrl}/api`, this.token);
   }
 
-  /** The bot's own account, once `login()` has resolved. */
   get user(): User | null {
     return this.self;
   }
@@ -52,22 +48,17 @@ export class Client {
       try {
         (handler as (...a: unknown[]) => void)(...args);
       } catch (error) {
-        // A throwing handler must not take the gateway down with it. `error` is
-        // reported through the same channel so it is not silently swallowed.
         if (event === 'error') return;
         this.emit('error', error instanceof Error ? error : new Error(String(error)));
       }
     }
   }
 
-  /** Connect to the gateway. Resolves once the bot is identified and ready. */
   async login(): Promise<User> {
     const self = await this.rest.me();
     this.self = self;
 
     const socket = io(this.baseUrl, {
-      // `Bot <token>` in the handshake, mirroring the REST scheme. The server
-      // reads this field for people's JWTs too and branches on the prefix.
       auth: { token: `Bot ${this.token}` },
       transports: ['websocket'],
       reconnection: true,
@@ -75,12 +66,7 @@ export class Client {
     this.socket = socket;
 
     socket.on('message:new', (raw: Message) => {
-      // A bot has no key for an encrypted message and would only see an empty
-      // body. Dropping it here keeps that from looking like a blank message.
       if (raw.ciphertext) return;
-      // Bots that reply to themselves loop forever. This is the single most
-      // common way a first bot takes a server down, so it is prevented here
-      // rather than left to every handler to remember.
       if (raw.author?.id === this.self?.id) return;
       this.emit('messageCreate', this.wrap(raw));
     });
@@ -116,16 +102,10 @@ export class Client {
     this.socket = null;
   }
 
-  /** Send a message to a channel. */
   sendMessage(channelId: string, content: string, replyToId?: string): Promise<Message> {
     return this.rest.sendMessage(channelId, content, { replyToId });
   }
 
-  /**
-   * Editing, deleting and reacting are gateway operations rather than REST
-   * ones - that is where the server implements them, and it is what people's
-   * clients use too.
-   */
   private ack<T>(event: string, payload: unknown): Promise<T> {
     const socket = this.socket;
     if (!socket) return Promise.reject(new Error('Not connected - call login() first'));

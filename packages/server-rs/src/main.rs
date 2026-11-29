@@ -1,3 +1,4 @@
+mod admin;
 mod auth;
 mod auth_security;
 mod config;
@@ -12,6 +13,7 @@ mod permissions;
 mod services;
 mod socket;
 mod state;
+mod thumbhash;
 mod timefmt;
 
 use std::sync::OnceLock;
@@ -23,7 +25,7 @@ use sqlx::postgres::PgPoolOptions;
 use tokio::net::TcpListener;
 
 use crate::config::Config;
-use crate::services::{badge, key_deletion, presence, push, spotify};
+use crate::services::{badge, key_deletion, presence, push, server, spotify};
 use crate::state::AppState;
 
 static START: OnceLock<Instant> = OnceLock::new();
@@ -40,12 +42,17 @@ async fn main() {
     dotenvy::dotenv().ok();
     let _ = START.set(Instant::now());
 
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "info,sqlx=warn".into()),
-        )
-        .init();
+    let log_store = admin::logs::LogStore::new(admin::logs::DEFAULT_LOG_CAPACITY);
+    {
+        use tracing_subscriber::prelude::*;
+        let env_filter = tracing_subscriber::EnvFilter::try_from_default_env()
+            .unwrap_or_else(|_| "info,sqlx=warn".into());
+        tracing_subscriber::registry()
+            .with(env_filter)
+            .with(tracing_subscriber::fmt::layer())
+            .with(admin::logs::LogCollectorLayer::new(log_store.clone()))
+            .init();
+    }
 
     let config = match Config::from_env() {
         Ok(c) => c,
@@ -78,6 +85,16 @@ async fn main() {
     };
 
     let state = AppState::new(pool, redis, config);
+
+    if let Err(e) = server::ensure_community_and_vanity_schema(&state).await {
+        eprintln!("❌ Failed to ensure community tag & vanity invite schema: {e}");
+        std::process::exit(1);
+    }
+
+    if let Err(e) = http::attachments::ensure_schema(&state).await {
+        eprintln!("❌ Failed to ensure attachment schema: {e}");
+        std::process::exit(1);
+    }
 
     match presence::clear_stale_startup_presence(&state).await {
         Ok(n) if n > 0 => tracing::info!("cleared {n} stale presence key(s) at startup"),
@@ -167,6 +184,11 @@ async fn main() {
     {
         let state = state.clone();
         tokio::spawn(async move { spotify::run_poll_loop(state).await });
+    }
+
+    if let Err(e) = admin::spawn_admin_server(state.clone(), log_store.clone()).await {
+        eprintln!("❌ Failed to start admin console: {e}");
+        std::process::exit(1);
     }
 
     let cors = http::cors_layer(&state);

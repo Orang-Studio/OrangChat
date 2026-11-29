@@ -1,11 +1,10 @@
-
 use chrono::{Duration, NaiveDateTime, Utc};
 use sqlx::Row;
 
 use crate::auth_security::{random_token, token_hash};
 use crate::error::{AppError, AppResult};
 use crate::ids::cuid;
-use crate::services::{email, push};
+use crate::services::{email, push, system_message};
 use crate::state::AppState;
 
 pub const DELAY_WITH_2FA: i64 = 3;
@@ -211,6 +210,19 @@ async fn erase(state: &AppState, user_id: &str) -> AppResult<()> {
     let payload = serde_json::json!({ "userId": user_id, "deviceId": null });
     for room in rooms {
         let _ = state.io().to(room).emit("e2ee:device:revoked", &payload);
+    }
+
+    let channels: Vec<String> = sqlx::query_scalar(
+        r#"SELECT p."channelId" FROM "ChannelParticipant" p
+           JOIN "Channel" c ON c.id = p."channelId"
+           WHERE p."userId" = $1 AND c.type IN ('dm', 'group_dm')"#,
+    )
+    .bind(user_id)
+    .fetch_all(&state.pool)
+    .await
+    .unwrap_or_default();
+    for channel_id in channels {
+        system_message::announce(state, &channel_id, user_id, system_message::Notice::KeysErased).await;
     }
     Ok(())
 }

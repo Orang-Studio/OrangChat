@@ -1,0 +1,105 @@
+{
+  "project_info": {
+    "project_number": "351069449749",
+    "project_id": "future-system-302416",
+    "storage_bucket": "future-system-302416.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:351069449749:android:4c8ba755e119ad45bb681c",
+        "android_client_info": {
+          "package_name": "com.supstudios.service"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "351069449749-dpvg0fgefrete0cgfu1mb60tc058j28q.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.supstudios.service",
+            "certificate_hash": "4d9d2aae7d88e1a36c75a2aa7efa5cf9591e3dad"
+          }
+        },
+        {
+          "client_id": "351069449749-fpeuf52bf65l9k8524fcdqgiji0h03kn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCzN4Y2XxSFpWl-t51u5LN_6n4X1798xiU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "351069449749-bof7rodpbbm0nov1u6pmuui27mbtpp00.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:351069449749:android:c75b1c52fd83dcdcbb681c",
+        "android_client_info": {
+          "package_name": "lt.oranges.orangchat"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "351069449749-fpeuf52bf65l9k8524fcdqgiji0h03kn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCzN4Y2XxSFpWl-t51u5LN_6n4X1798xiU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "351069449749-bof7rodpbbm0nov1u6pmuui27mbtpp00.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:351069449749:android:35e5f4ca7b08e43abb681c",
+        "android_client_info": {
+          "package_name": "lt.oranges.orangtask"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "351069449749-fpeuf52bf65l9k8524fcdqgiji0h03kn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCzN4Y2XxSFpWl-t51u5LN_6n4X1798xiU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "351069449749-bof7rodpbbm0nov1u6pmuui27mbtpp00.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

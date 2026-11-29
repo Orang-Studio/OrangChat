@@ -3,7 +3,6 @@ use axum::routing::post;
 use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::{json, Value};
-
 use crate::error::AppResult;
 use crate::http::AuthUser;
 use crate::services::{rate_limit, report};

@@ -1,11 +1,9 @@
-
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use serde_json::{json, Value};
-
 use crate::dto::{to_friend, to_friend_request, to_user, FriendDto};
 use crate::error::{AppError, AppResult};
 use crate::http::{bad_request, AuthUser};
@@ -152,7 +150,6 @@ async fn send_request(
             &FriendJoinRow {
                 friendship_id: outcome.row.friendship_id.clone(),
                 friendship_created_at: outcome.row.friendship_created_at,
-                status: "pending".into(),
                 user: fetch_user(&state, &user.user_id).await?,
             },
             "incoming",

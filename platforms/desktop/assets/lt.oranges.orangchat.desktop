@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=OrangChat
+Comment=OrangChat Native Desktop Client
+Exec=orangchat-desktop
+Icon=lt.oranges.orangchat
+Terminal=false
+StartupWMClass=lt.oranges.orangchat
+Categories=Network;InstantMessaging;Chat;
+NoDisplay=false

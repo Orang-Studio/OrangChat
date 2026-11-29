@@ -1,8 +1,7 @@
-
 use std::time::Duration;
 
 use chrono::Utc;
-use redis::AsyncCommands;
+use redis::{AsyncCommands, Script};
 use serde::{Deserialize, Serialize};
 
 use crate::dto::{to_user, UserDto};
@@ -12,6 +11,8 @@ use crate::services::{channel, dm, system_message};
 use crate::state::AppState;
 
 pub const RING_TIMEOUT: Duration = Duration::from_secs(30);
+
+pub const RECONNECT_GRACE: Duration = Duration::from_secs(30);
 
 const CALL_TTL_SECS: u64 = 6 * 3600;
 
@@ -57,7 +58,6 @@ fn call_key(channel_id: &str) -> String {
 fn user_key(user_id: &str) -> String {
     format!("call:user:{user_id}")
 }
-
 
 pub async fn load(state: &AppState, channel_id: &str) -> AppResult<Option<CallState>> {
     let mut con = state.rd();
@@ -110,6 +110,10 @@ async fn load_user(state: &AppState, user_id: &str) -> AppResult<UserRow> {
         .ok_or_else(|| AppError::Internal(format!("call references missing user {user_id}")))
 }
 
+fn is_over(call: &CallState) -> bool {
+    call.participants.is_empty() || (call.ringing.is_empty() && call.joined.len() <= 1)
+}
+
 pub async fn payload(state: &AppState, call: &CallState) -> AppResult<CallPayload> {
     let caller = load_user(state, &call.caller_id).await?;
     Ok(CallPayload {
@@ -122,7 +126,6 @@ pub async fn payload(state: &AppState, call: &CallState) -> AppResult<CallPayloa
         started_at: call.started_at.clone(),
     })
 }
-
 
 fn now_iso() -> String {
     Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string()
@@ -144,6 +147,7 @@ async fn sync_card(state: &AppState, call: &CallState) {
         started_at: &call.started_at,
         ended_at: None,
         joined: &call.joined,
+        participants: &call.participants,
         ringing: &call.ringing,
         duration_sec: None,
     };
@@ -162,12 +166,12 @@ async fn finish_card(state: &AppState, call: &CallState) {
         started_at: &call.started_at,
         ended_at: Some(&ended_at),
         joined: &call.joined,
+        participants: &[],
         ringing: &[],
         duration_sec: if call.joined.len() > 1 { duration } else { None },
     };
     system_message::update_call(state, &call.channel_id, message_id, &card).await;
 }
-
 
 pub struct StartOutcome {
     pub call: CallState,
@@ -246,6 +250,7 @@ pub async fn start(
         started_at: &call.started_at,
         ended_at: None,
         joined: &call.joined,
+        participants: &call.participants,
         ringing: &call.ringing,
         duration_sec: None,
     };
@@ -297,7 +302,59 @@ pub async fn leave(state: &AppState, channel_id: &str, user_id: &str) -> AppResu
     call.participants.retain(|u| u != user_id);
     unbind_user(state, user_id).await?;
 
-    if call.participants.is_empty() {
+    if is_over(&call) {
+        discard(state, &call).await?;
+        finish_card(state, &call).await;
+        return Ok(Some(true));
+    }
+    save(state, &call).await?;
+    sync_card(state, &call).await;
+    Ok(Some(false))
+}
+
+pub async fn decline(state: &AppState, channel_id: &str, user_id: &str) -> AppResult<Option<bool>> {
+    let mut con = state.rd();
+    let updated: Option<String> = Script::new(
+        r#"
+        local raw = redis.call('GET', KEYS[1])
+        if not raw then return nil end
+        local call = cjson.decode(raw)
+        local ringing = call['ringing'] or {}
+        local remaining = {}
+        local found = false
+        for _, uid in ipairs(ringing) do
+            if uid == ARGV[1] then
+                found = true
+            else
+                table.insert(remaining, uid)
+            end
+        end
+        if not found then return nil end
+        call['ringing'] = remaining
+        local encoded = cjson.encode(call)
+        redis.call('SET', KEYS[1], encoded, 'EX', ARGV[2])
+        if redis.call('GET', KEYS[2]) == ARGV[3] then
+            redis.call('DEL', KEYS[2])
+        end
+        return encoded
+        "#,
+    )
+    .key(call_key(channel_id))
+    .key(user_key(user_id))
+    .arg(user_id)
+    .arg(CALL_TTL_SECS)
+    .arg(channel_id)
+    .invoke_async(&mut con)
+    .await?;
+    drop(con);
+
+    let Some(updated) = updated else {
+        return Ok(None);
+    };
+    let call: CallState = serde_json::from_str(&updated)
+        .map_err(|error| AppError::Internal(format!("corrupt call state: {error}")))?;
+
+    if is_over(&call) {
         discard(state, &call).await?;
         finish_card(state, &call).await;
         return Ok(Some(true));
@@ -322,7 +379,7 @@ pub async fn expire_ringing(
     for uid in &timed_out {
         unbind_user(state, uid).await?;
     }
-    let over = call.participants.len() <= 1;
+    let over = is_over(&call);
     if over {
         discard(state, &call).await?;
         finish_card(state, &call).await;

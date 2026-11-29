@@ -1,0 +1,10 @@
+OrangChat 1.0.9
+
+Improved
+- Profile styling, media sharing, calls, and chat interactions continue to
+  receive polish across the app.
+- Network recovery and session handling are more reliable when reconnecting.
+
+Fixed
+- Several crashes and UI edge cases in profiles, attachments, media previews,
+  and settings.

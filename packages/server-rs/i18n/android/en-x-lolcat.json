@@ -1,7 +1,7 @@
 {
   "code": "en-x-lolcat",
   "endonym": "LOLCAT",
-  "rev": "5ef21a8546a2236deea8348a042e5ebbc3d450e9",
+  "rev": "651cef996707c54e319749340632420b775dddb8",
   "strings": {
     "app_name": "OrangChat",
     "catalog_1_add_this_key_to_your_app_c5c6bb28": "1. Add dis key to ur app",
@@ -221,7 +221,7 @@
     "catalog_email_changed_to_1_s_2755e486": "Email changed to %1$s.",
     "catalog_email_code_5cb76e8c": "e-mail code",
     "catalog_email_me_a_code_cc025d42": "e-mail meh a code",
-    "catalog_email_me_a_code_instead_44cc1833": "e-mail meh a code instead",
+    "catalog_use_different_methods_06280fea": "use diffrent methodz",
     "catalog_email_password_8973dcae": "e-mail & passwurd",
     "catalog_encrypted_history_keys_are_sent_and_the_aa611cee": "Encrypted history keys are sent and the new device is recorded as authorized.",
     "catalog_encryption_0af149c2": "Encryption",

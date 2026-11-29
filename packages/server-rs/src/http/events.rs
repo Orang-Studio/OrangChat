@@ -1,4 +1,3 @@
-
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
@@ -7,7 +6,6 @@ use axum::{Json, Router};
 use chrono::{DateTime, NaiveDateTime, Utc};
 use serde::Deserialize;
 use serde_json::json;
-
 use crate::dto::{to_scheduled_event, ScheduledEventDto};
 use crate::error::AppResult;
 use crate::http::{bad_request, AuthUser};

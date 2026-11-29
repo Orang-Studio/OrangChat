@@ -1,4 +1,3 @@
-
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -79,6 +78,8 @@ pub fn resolve(
         kind: "game".into(),
         name,
         details: None,
+        source: None,
+        album: None,
         url: None,
         image_url,
         started_at,
@@ -86,7 +87,7 @@ pub fn resolve(
     })
 }
 
-async fn is_enabled(state: &AppState, user_id: &str) -> bool {
+pub(crate) async fn is_enabled(state: &AppState, user_id: &str) -> bool {
     sqlx::query_scalar::<_, bool>(r#"SELECT "gameActivity" FROM "User" WHERE id = $1"#)
         .bind(user_id)
         .fetch_optional(&state.pool)
@@ -125,6 +126,8 @@ mod tests {
             kind: "game".into(),
             name: name.into(),
             details: None,
+            source: None,
+            album: None,
             url: None,
             image_url: None,
             started_at: Some(started_at.into()),

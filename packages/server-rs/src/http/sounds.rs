@@ -1,17 +1,18 @@
-
 use axum::extract::{DefaultBodyLimit, Multipart, Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::routing::{get, patch};
 use axum::{Json, Router};
 use serde::Deserialize;
+use serde_json::json;
 
 use crate::dto::{to_sound, SoundDto};
 use crate::error::{AppError, AppResult};
 use crate::http::uploads::store_audio;
 use crate::http::AuthUser;
+use crate::models::SoundRow;
 use crate::permissions::MANAGE_EXPRESSIONS;
-use crate::services::{audio, membership, rate_limit, sound};
+use crate::services::{audio, audit, membership, rate_limit, sound};
 use crate::state::AppState;
 
 const MAX_SOUND_UPLOAD: usize = 1024 * 1024;
@@ -120,6 +121,22 @@ async fn create(
         },
     )
     .await?;
+    audit::record(
+        &state,
+        audit::Entry {
+            server_id: &server_id,
+            actor_id: &user.user_id,
+            action: audit::action::SOUND_CREATE,
+            target_id: Some(&row.id),
+            target_type: Some("sound"),
+            changes: json!({
+                "name": { "new": row.name },
+                "emoji": { "new": row.emoji },
+            }),
+            reason: None,
+        },
+    )
+    .await;
     Ok((StatusCode::CREATED, Json(to_sound(&row))))
 }
 
@@ -138,7 +155,7 @@ async fn update(
     Json(payload): Json<UpdatePayload>,
 ) -> AppResult<Json<SoundDto>> {
     membership::require_permission(&state, &server_id, &user.user_id, MANAGE_EXPRESSIONS).await?;
-    require_in_server(&state, &sound_id, &server_id).await?;
+    let before = require_in_server(&state, &sound_id, &server_id).await?;
     let row = sound::update_sound(
         &state,
         &sound_id,
@@ -149,6 +166,24 @@ async fn update(
         },
     )
     .await?;
+    let changes = audit::diff(vec![
+        ("name", json!(before.name), json!(row.name)),
+        ("emoji", json!(before.emoji), json!(row.emoji)),
+        ("volume", json!(before.volume), json!(row.volume)),
+    ]);
+    audit::record(
+        &state,
+        audit::Entry {
+            server_id: &server_id,
+            actor_id: &user.user_id,
+            action: audit::action::SOUND_UPDATE,
+            target_id: Some(&row.id),
+            target_type: Some("sound"),
+            changes,
+            reason: None,
+        },
+    )
+    .await;
     Ok(Json(to_sound(&row)))
 }
 
@@ -158,15 +193,32 @@ async fn remove(
     State(state): State<AppState>,
 ) -> AppResult<impl IntoResponse> {
     membership::require_permission(&state, &server_id, &user.user_id, MANAGE_EXPRESSIONS).await?;
-    require_in_server(&state, &sound_id, &server_id).await?;
+    let before = require_in_server(&state, &sound_id, &server_id).await?;
     sound::delete_sound(&state, &sound_id).await?;
+    audit::record(
+        &state,
+        audit::Entry {
+            server_id: &server_id,
+            actor_id: &user.user_id,
+            action: audit::action::SOUND_DELETE,
+            target_id: Some(&sound_id),
+            target_type: Some("sound"),
+            changes: json!({ "name": { "old": before.name } }),
+            reason: None,
+        },
+    )
+    .await;
     Ok(StatusCode::NO_CONTENT)
 }
 
-async fn require_in_server(state: &AppState, sound_id: &str, server_id: &str) -> AppResult<()> {
+async fn require_in_server(
+    state: &AppState,
+    sound_id: &str,
+    server_id: &str,
+) -> AppResult<SoundRow> {
     let row = sound::get_sound(state, sound_id).await?;
     if row.server_id != server_id {
         return Err(AppError::NotFound("Sound not found".into()));
     }
-    Ok(())
+    Ok(row)
 }

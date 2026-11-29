@@ -1,0 +1,12 @@
+OrangChat 1.0.8.1
+
+Fixed
+- Fixed a crash on Android 8+ (API 26+) devices where opening a screen with
+  the app's own icon (e.g. the update card in settings) could throw, because
+  the adaptive launcher icon isn't a type painterResource() accepts.
+
+Added
+- Block and unblock people from Privacy settings. Blocking also clears the
+  friendship if you had one.
+- Attachments now show as a placeholder in the message as soon as you attach
+  them, instead of only appearing once the upload finishes.

@@ -1,7 +1,7 @@
 {
   "name": "@orangchat/bot",
-  "version": "0.1.0",
-  "description": "Official SDK for building OrangChat bots - REST + realtime gateway.",
+  "version": "1.5.0",
+  "description": "Official SDK for building OrangChat bot",
   "type": "module",
   "license": "MIT",
   "main": "./dist/index.js",
@@ -19,12 +19,13 @@
   "keywords": ["orangchat", "bot", "chat", "sdk"],
   "scripts": {
     "build": "tsc",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "typecheck:tsc": "tsc --noEmit"
   },
   "dependencies": {
-    "socket.io-client": "^4.8.1"
+    "socket.io-client": "^4.8.4"
   },
   "devDependencies": {
-    "typescript": "^5.7.2"
+    "typescript": "^7.0.2"
   }
 }

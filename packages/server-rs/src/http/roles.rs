@@ -1,11 +1,9 @@
-
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum::routing::{delete, patch, post};
 use axum::{Json, Router};
 use serde_json::{json, Value};
-
 use crate::dto::{to_role, to_server_member, to_user};
 use crate::error::{AppError, AppResult};
 use crate::http::{bad_request, AuthUser};
@@ -74,6 +72,11 @@ async fn create_role(
     }
     let hoist = body.get("hoist").and_then(Value::as_bool);
     let mentionable = body.get("mentionable").and_then(Value::as_bool);
+    let icon = match body.get("icon") {
+        None | Some(Value::Null) => None,
+        Some(Value::String(s)) => Some(s.clone()),
+        Some(_) => return Err(bad_request("Invalid role icon")),
+    };
 
     let r = role::create_role(
         &state,
@@ -85,9 +88,17 @@ async fn create_role(
             permissions,
             hoist,
             mentionable,
+            icon,
         },
     )
     .await?;
+    let mut create_changes = json!({
+        "name": { "new": r.name },
+        "permissions": { "new": r.permissions.to_string() }
+    });
+    if let Some(ref ic) = r.icon {
+        create_changes["icon"] = json!({ "new": ic });
+    }
     audit::record(
         &state,
         audit::Entry {
@@ -96,7 +107,7 @@ async fn create_role(
             action: audit::action::ROLE_CREATE,
             target_id: Some(&r.id),
             target_type: Some("role"),
-            changes: json!({ "name": { "new": r.name }, "permissions": { "new": r.permissions.to_string() } }),
+            changes: create_changes,
             reason: None,
         },
     )
@@ -146,6 +157,14 @@ async fn update_role(
     if let Some(v) = body.get("mentionable") {
         patch.mentionable = Some(v.as_bool().ok_or_else(|| bad_request("Invalid input"))?);
     }
+    if let Some(v) = body.get("icon") {
+        patch.icon = Some(match v {
+            Value::Null => None,
+            Value::String(s) if s.trim().is_empty() => None,
+            Value::String(s) => Some(s.clone()),
+            _ => return Err(bad_request("Invalid role icon")),
+        });
+    }
 
     let before = role::load_server_role(&state, &server_id, &role_id).await?;
     let r = role::update_role(&state, &server_id, &role_id, &user.user_id, patch).await?;
@@ -164,6 +183,7 @@ async fn update_role(
             json!(before.mentionable),
             json!(r.mentionable),
         ),
+        ("icon", json!(before.icon), json!(r.icon)),
     ]);
     audit::record(
         &state,

@@ -1,22 +1,14 @@
-
-
-
 const NAME = "[a-z0-9_-]{2,32}";
 const ID = "[a-z0-9]+";
-
-
 export const EMOJI_TOKEN_SOURCE = `<(a?):(${NAME}):(${ID})>`;
-/** A bare, hand-typed shortcode. Group 1 = name. */
 export const EMOJI_SHORTCODE_SOURCE = `:(${NAME}):`;
 
-/** Enough of an emoji to build its token - a subset of the full `Emoji` record. */
 export interface EmojiToken {
   id: string;
   name: string;
   animated?: boolean;
 }
 
-/** The canonical token string for an emoji. The one place tokens are built. */
 export function emojiToken(emoji: EmojiToken): string {
   return `<${emoji.animated ? "a" : ""}:${emoji.name}:${emoji.id}>`;
 }
@@ -28,14 +20,9 @@ export type EmojiSegment =
       readonly animated: boolean;
       readonly name: string;
       readonly id: string;
-      /** The exact source token, for surfaces that re-emit content verbatim. */
       readonly raw: string;
     };
 
-/**
- * Split content into plain-text runs and complete emoji tokens. Tokens are
- * consumed whole; text between them is returned untouched (never empty).
- */
 export function tokenizeEmoji(content: string): EmojiSegment[] {
   const re = new RegExp(EMOJI_TOKEN_SOURCE, "gi");
   const segments: EmojiSegment[] = [];
@@ -55,12 +42,6 @@ export function tokenizeEmoji(content: string): EmojiSegment[] {
   return segments;
 }
 
-/**
- * Turn hand-typed `:name:` shortcodes into durable tokens while leaving any
- * existing tokens exactly as they are. `resolve` receives a lowercased name and
- * returns its emoji, or undefined to leave the shortcode as literal text
- * (unknown names stay text rather than becoming broken tokens).
- */
 export function resolveShortcodes(
   content: string,
   resolve: (name: string) => EmojiToken | undefined,
@@ -71,10 +52,6 @@ export function resolveShortcodes(
   });
 }
 
-/**
- * Swap every hand-typed `:name:` for whatever `resolve` returns - a token, a
- * unicode emoji - leaving existing tokens and unknown names as they are.
- */
 export function replaceShortcodes(
   content: string,
   resolve: (name: string) => string | undefined,
@@ -96,10 +73,6 @@ export interface EmojiSpan {
   readonly end: number;
 }
 
-/**
- * Where a composer should paint emoji rather than plain text: every complete
- * token, plus the hand-typed shortcodes `known` recognises.
- */
 export function emojiSpans(
   content: string,
   known: (name: string) => boolean,
@@ -114,7 +87,6 @@ export function emojiSpans(
   return spans;
 }
 
-/** Distinct emoji ids referenced by well-formed tokens in `content`, in order. */
 export function customEmojiIds(content: string): string[] {
   const ids: string[] = [];
   for (const segment of tokenizeEmoji(content)) {

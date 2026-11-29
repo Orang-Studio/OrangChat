@@ -1,18 +1,12 @@
-
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use socketioxide::extract::{AckSender, Data, SocketRef, TryData};
 use socketioxide::handler::ConnectHandler;
 use socketioxide::SocketIo;
-
 use std::collections::HashSet;
-
-use crate::auth::verify_access_token;
+use crate::auth::verify_access_token_with_epoch;
 use crate::permissions::{self, CONNECT, MANAGE_MESSAGES, SPEAK};
-use crate::services::{
-    bot, call, channel, friends, game, membership, message, presence, rate_limit, read_state,
-    server, sound, voice,
-};
+use crate::services::{bot, call, channel, friends, game, membership, message, presence, rate_limit, read_state, rich_presence, server, sound, voice,};
 use crate::state::AppState;
 
 #[derive(Deserialize)]
@@ -36,7 +30,6 @@ impl std::fmt::Display for AuthError {
     }
 }
 impl std::error::Error for AuthError {}
-
 
 #[derive(Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -228,6 +221,19 @@ async fn end_call_for(
     emit_to_conversation(io, state, channel_id, "dm:call:ended", &payload).await;
 }
 
+async fn decline_call_for(io: &SocketIo, state: &AppState, channel_id: &str, user_id: &str) {
+    let Ok(Some(call_over)) = call::decline(state, channel_id, user_id).await else {
+        return;
+    };
+    let payload = call::CallEndedPayload {
+        channel_id: channel_id.to_string(),
+        user_id: user_id.to_string(),
+        reason: "declined",
+        call_over,
+    };
+    emit_to_conversation(io, state, channel_id, "dm:call:ended", &payload).await;
+}
+
 fn arm_ring_timeout(state: AppState, io: SocketIo, channel_id: String, started_at: String) {
     tokio::spawn(async move {
         tokio::time::sleep(call::RING_TIMEOUT).await;
@@ -401,13 +407,9 @@ fn spawn_read_dismiss(state: &AppState, user_id: &str, channel_id: &str) {
 fn active_channel_viewers(io: &SocketIo, channel_id: &str) -> HashSet<String> {
     io.within(format!("channel:{channel_id}"))
         .sockets()
-        .map(|sockets| {
-            sockets
-                .iter()
-                .filter_map(|s| s.extensions.get::<SocketUser>().map(|u| u.user_id.clone()))
-                .collect()
-        })
-        .unwrap_or_default()
+        .iter()
+        .filter_map(|s| s.extensions.get::<SocketUser>().map(|u| u.user_id.clone()))
+        .collect()
 }
 
 fn normalize_device(device: Option<&str>) -> String {
@@ -463,7 +465,7 @@ pub fn setup(io: SocketIo, state: AppState) {
                 return Ok(());
             }
 
-            match verify_access_token(&state.config, &token) {
+            match verify_access_token_with_epoch(&state, &token).await {
                 Ok(claims) => {
                     s.extensions.insert(SocketUser {
                         user_id: claims.sub,
@@ -514,7 +516,7 @@ async fn handle_connect(s: SocketRef, io: SocketIo, state: AppState) {
             async move {
                 let sid = s.id.to_string();
                 let _ = voice::remove_device(&state, &uid, &sid).await;
-                for room in s.rooms().expect("room lookup is infallible") {
+                for room in s.rooms() {
                     let room = room.to_string();
                     if let Some(cid) = room.strip_prefix("voice:") {
                         if voice::has_other_device_in(&state, &uid, cid, &sid)
@@ -531,7 +533,22 @@ async fn handle_connect(s: SocketRef, io: SocketIo, state: AppState) {
                 if let Ok(last_socket) = presence::remove_socket(&state, &uid, &socket_id).await {
                     if last_socket {
                         if let Ok(Some(channel_id)) = call::active_call_of(&state, &uid).await {
-                            end_call_for(&io, &state, &channel_id, &uid, "ended").await;
+                            let (io, state, uid) = (io.clone(), state.clone(), uid.clone());
+                            tokio::spawn(async move {
+                                tokio::time::sleep(call::RECONNECT_GRACE).await;
+                                let back = presence::get_devices(&state, &uid)
+                                    .await
+                                    .map(|d| !d.is_empty())
+                                    .unwrap_or(false);
+                                let same_call = call::active_call_of(&state, &uid)
+                                    .await
+                                    .ok()
+                                    .flatten()
+                                    .is_some_and(|c| c == channel_id);
+                                if !back && same_call {
+                                    end_call_for(&io, &state, &channel_id, &uid, "ended").await;
+                                }
+                            });
                         }
                         broadcast_presence(&io, &state, &uid, "offline").await;
                     } else {
@@ -540,6 +557,7 @@ async fn handle_connect(s: SocketRef, io: SocketIo, state: AppState) {
                                 presence::get_devices(&state, &uid).await.unwrap_or_default();
                             if !devices.iter().any(|kind| kind == "desktop") {
                                 let _ = game::clear(&state, &uid).await;
+                                let _ = rich_presence::clear(&state, &uid).await;
                             }
                         }
                         let status = presence::get_status(&state, &uid)
@@ -616,7 +634,7 @@ fn register_handlers(
                             let _ = s.join(format!("channel:{channel_id}"));
                             ack_void(ack);
                         }
-                        Err(e) => ack_err(ack, e.message()),
+                        Err(e) => ack_err(ack, e.public_message()),
                     }
                 }
             },
@@ -690,7 +708,7 @@ fn register_handlers(
                             }
                             ack_ok(ack, &msg);
                         }
-                        Err(e) => ack_err(ack, e.message()),
+                        Err(e) => ack_err(ack, e.public_message()),
                     }
                 }
             },
@@ -741,7 +759,7 @@ fn register_handlers(
                                 .emit("message:updated", &msg);
                             ack_ok(ack, &msg);
                         }
-                        Err(e) => ack_err(ack, e.message()),
+                        Err(e) => ack_err(ack, e.public_message()),
                     }
                 }
             },
@@ -788,7 +806,7 @@ fn register_handlers(
                             );
                             ack_void(ack);
                         }
-                        Err(e) => ack_err(ack, e.message()),
+                        Err(e) => ack_err(ack, e.public_message()),
                     }
                 }
             },
@@ -814,9 +832,22 @@ fn register_handlers(
                         .await
                         .is_ok()
                     {
-                        let _ = s
-                            .to(format!("channel:{channel_id}"))
-                            .emit("typing", &json!({ "channelId": channel_id, "userId": uid }));
+                        let pref: Option<(bool, Option<String>)> = sqlx::query_as(
+                            r#"SELECT "typingIndicators", "typingText" FROM "User" WHERE id = $1"#,
+                        )
+                        .bind(&uid)
+                        .fetch_optional(&state.pool)
+                        .await
+                        .ok()
+                        .flatten();
+                        let (typing_indicators, text) = pref.unwrap_or((true, None));
+                        if !typing_indicators {
+                            return;
+                        }
+                        let _ = s.to(format!("channel:{channel_id}")).emit(
+                            "typing",
+                            &json!({ "channelId": channel_id, "userId": uid, "text": text }),
+                        );
                     }
                 }
             },
@@ -1032,6 +1063,45 @@ fn register_handlers(
         let state = state.clone();
         let io = io.clone();
         let uid = user_id.clone();
+        s.on(
+            "activity:rpc",
+            move |TryData(payload): TryData<rich_presence::RichPresencePayload>| {
+                let state = state.clone();
+                let io = io.clone();
+                let uid = uid.clone();
+                async move {
+                    if rate_limit::check(
+                        &state,
+                        "activity:rpc",
+                        &uid,
+                        rate_limit::GAME_ACTIVITY_PER_USER,
+                    )
+                    .await
+                    .is_err()
+                    {
+                        return;
+                    }
+                    let Ok(payload) = payload else {
+                        return;
+                    };
+                    let changed = rich_presence::report(&state, &uid, payload)
+                        .await
+                        .unwrap_or(false);
+                    if changed {
+                        let status = presence::get_status(&state, &uid)
+                            .await
+                            .unwrap_or_else(|_| "online".into());
+                        broadcast_presence(&io, &state, &uid, &status).await;
+                    }
+                }
+            },
+        );
+    }
+
+    {
+        let state = state.clone();
+        let io = io.clone();
+        let uid = user_id.clone();
         let uname = username.clone();
         s.on(
             "voice:join",
@@ -1085,7 +1155,7 @@ fn register_handlers(
                             emit_voice_devices(&io, &state, &uid).await;
                             ack_ok(ack, &json!({ "token": token, "url": url }));
                         }
-                        Err(e) => ack_err(ack, e.message()),
+                        Err(e) => ack_err(ack, e.public_message()),
                     }
                 }
             },
@@ -1243,7 +1313,7 @@ fn register_handlers(
                                 .emit("soundboard:played", &payload);
                             ack_void(ack);
                         }
-                        Err(e) => ack_err(ack, e.message()),
+                        Err(e) => ack_err(ack, e.public_message()),
                     }
                 }
             },
@@ -1277,13 +1347,12 @@ fn register_handlers(
                             emit_voice_state(&io, &state, &p.channel_id, &voice_state).await;
                             ack_void(ack);
                         }
-                        Err(e) => ack_err(ack, e.message()),
+                        Err(e) => ack_err(ack, e.public_message()),
                     }
                 }
             },
         );
     }
-
 
     {
         let state = state.clone();
@@ -1304,54 +1373,43 @@ fn register_handlers(
                     )
                     .await
                     {
-                        return ack_err(ack, e.message());
+                        return ack_err(ack, e.public_message());
                     }
                     let outcome =
                         match call::start(&state, &p.channel_id, &uid, p.video.unwrap_or(false))
                             .await
                         {
                             Ok(o) => o,
-                            Err(e) => return ack_err(ack, e.message()),
+                            Err(e) => return ack_err(ack, e.public_message()),
                         };
                     let payload = match call::payload(&state, &outcome.call).await {
                         Ok(p) => p,
-                        Err(e) => return ack_err(ack, e.message()),
+                        Err(e) => return ack_err(ack, e.public_message()),
                     };
 
-                    for target in &outcome.call.ringing {
-                        let _ = io
-                            .to(format!("user:{target}"))
-                            .emit("dm:call:ringing", &payload);
-                    }
-                    let push_state = state.clone();
-                    let push_channel = payload.channel_id.clone();
-                    let push_caller = payload.caller.display_name.clone();
-                    let push_avatar = payload.caller.avatar_url.clone();
-                    let push_targets = outcome.call.ringing.clone();
-                    let push_video = payload.video;
-                    tokio::spawn(async move {
-                        crate::services::push::notify_call(
-                            &push_state,
-                            &push_channel,
-                            &push_caller,
-                            push_avatar.as_deref(),
-                            push_video,
-                            &push_targets,
-                        )
-                        .await;
-                    });
-                    for busy_id in &outcome.busy {
-                        let _ = io.to(format!("user:{uid}")).emit(
-                            "dm:call:ended",
-                            &call::CallEndedPayload {
-                                channel_id: p.channel_id.clone(),
-                                user_id: busy_id.clone(),
-                                reason: "busy",
-                                call_over: false,
-                            },
-                        );
-                    }
                     if outcome.created {
+                        for target in &outcome.call.ringing {
+                            let _ = io
+                                .to(format!("user:{target}"))
+                                .emit("dm:call:ringing", &payload);
+                        }
+                        let push_state = state.clone();
+                        let push_channel = payload.channel_id.clone();
+                        let push_caller = payload.caller.display_name.clone();
+                        let push_avatar = payload.caller.avatar_url.clone();
+                        let push_targets = outcome.call.ringing.clone();
+                        let push_video = payload.video;
+                        tokio::spawn(async move {
+                            crate::services::push::notify_call(
+                                &push_state,
+                                &push_channel,
+                                &push_caller,
+                                push_avatar.as_deref(),
+                                push_video,
+                                &push_targets,
+                            )
+                            .await;
+                        });
                         arm_ring_timeout(
                             state.clone(),
                             io.clone(),
@@ -1367,6 +1425,17 @@ fn register_handlers(
                             &payload,
                         )
                         .await;
+                    }
+                    for busy_id in &outcome.busy {
+                        let _ = io.to(format!("user:{uid}")).emit(
+                            "dm:call:ended",
+                            &call::CallEndedPayload {
+                                channel_id: p.channel_id.clone(),
+                                user_id: busy_id.clone(),
+                                reason: "busy",
+                                call_over: false,
+                            },
+                        );
                     }
                     ack_ok(ack, &payload);
                 }
@@ -1386,7 +1455,7 @@ fn register_handlers(
                 let uid = uid.clone();
                 async move {
                     if !p.accept {
-                        end_call_for(&io, &state, &p.channel_id, &uid, "declined").await;
+                        decline_call_for(&io, &state, &p.channel_id, &uid).await;
                         return ack_void(ack);
                     }
                     match call::accept(&state, &p.channel_id, &uid).await {
@@ -1402,9 +1471,9 @@ fn register_handlers(
                                 .await;
                                 ack_ok(ack, &payload);
                             }
-                            Err(e) => ack_err(ack, e.message()),
+                            Err(e) => ack_err(ack, e.public_message()),
                         },
-                        Err(e) => ack_err(ack, e.message()),
+                        Err(e) => ack_err(ack, e.public_message()),
                     }
                 }
             },

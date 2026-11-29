@@ -1,10 +1,10 @@
-
-use aes_gcm::aead::{Aead, AeadCore, KeyInit, OsRng, Payload};
+use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Nonce};
-
+use rand::rand_core::UnwrapErr;
+use rand::rngs::SysRng;
+use rand::Rng;
 use crate::config::Config;
 use crate::error::{AppError, AppResult};
-
 const MAGIC: &[u8; 8] = b"ORANGAE1";
 const NONCE_LEN: usize = 12;
 const TAG_LEN: usize = 16;
@@ -26,7 +26,9 @@ impl AttachmentCipher {
     }
 
     pub fn encrypt(&self, plaintext: &[u8], storage_id: &str) -> AppResult<Vec<u8>> {
-        let nonce = Aes256Gcm::generate_nonce(&mut OsRng);
+        let mut nonce_bytes = [0_u8; NONCE_LEN];
+        UnwrapErr(SysRng).fill_bytes(&mut nonce_bytes);
+        let nonce = Nonce::from_slice(&nonce_bytes);
         let ciphertext = self
             .cipher
             .encrypt(
@@ -67,35 +69,43 @@ impl AttachmentCipher {
 mod tests {
     use super::AttachmentCipher;
     use aes_gcm::{Aes256Gcm, KeyInit};
+    use rand::rand_core::UnwrapErr;
+    use rand::rngs::SysRng;
+    use rand::Rng;
 
     fn cipher() -> AttachmentCipher {
+        let mut key = [0_u8; 32];
+        UnwrapErr(SysRng).fill_bytes(&mut key);
         AttachmentCipher {
-            cipher: Aes256Gcm::new_from_slice(&[7_u8; 32]).unwrap(),
+            cipher: Aes256Gcm::new_from_slice(&key).expect("AES-256 key has validated length"),
         }
     }
 
     #[test]
     fn round_trip_preserves_arbitrary_bytes() {
+        let c = cipher();
         let plaintext = b"\0not really an image\xff\x80";
-        let encrypted = cipher().encrypt(plaintext, "asset-1").unwrap();
+        let encrypted = c.encrypt(plaintext, "asset-1").unwrap();
         assert_ne!(encrypted.as_slice(), plaintext);
-        assert_eq!(cipher().decrypt(&encrypted, "asset-1").unwrap(), plaintext);
+        assert_eq!(c.decrypt(&encrypted, "asset-1").unwrap(), plaintext);
     }
 
     #[test]
     fn every_encryption_uses_a_fresh_nonce() {
-        let first = cipher().encrypt(b"same", "asset-1").unwrap();
-        let second = cipher().encrypt(b"same", "asset-1").unwrap();
+        let c = cipher();
+        let first = c.encrypt(b"same", "asset-1").unwrap();
+        let second = c.encrypt(b"same", "asset-1").unwrap();
         assert_ne!(first, second);
     }
 
     #[test]
     fn rejects_tampering_and_wrong_storage_id() {
-        let encrypted = cipher().encrypt(b"secret", "asset-1").unwrap();
-        assert!(cipher().decrypt(&encrypted, "asset-2").is_err());
+        let c = cipher();
+        let encrypted = c.encrypt(b"secret", "asset-1").unwrap();
+        assert!(c.decrypt(&encrypted, "asset-2").is_err());
 
         let mut tampered = encrypted;
         *tampered.last_mut().unwrap() ^= 1;
-        assert!(cipher().decrypt(&tampered, "asset-1").is_err());
+        assert!(c.decrypt(&tampered, "asset-1").is_err());
     }
 }

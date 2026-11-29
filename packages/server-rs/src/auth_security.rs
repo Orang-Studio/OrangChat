@@ -1,19 +1,12 @@
-
-use rand::Rng;
 use sha2::{Digest, Sha256};
-
 use crate::config::Config;
 use crate::error::{AppError, AppResult};
-
 pub const CAPTCHA_AFTER_FAILED_LOGINS: u64 = 2;
-
-pub fn captcha_required(failed_attempts: u64) -> bool {
-    failed_attempts >= CAPTCHA_AFTER_FAILED_LOGINS
-}
+pub fn captcha_required(failed_attempts: u64) -> bool {failed_attempts >= CAPTCHA_AFTER_FAILED_LOGINS}
 
 pub fn random_token() -> String {
     let mut bytes = [0_u8; 32];
-    rand::thread_rng().fill(&mut bytes);
+    rand::fill(&mut bytes);
     hex::encode(bytes)
 }
 
@@ -22,7 +15,7 @@ pub fn token_hash(token: &str) -> String {
 }
 
 pub fn random_email_code() -> String {
-    format!("{:06}", rand::thread_rng().gen_range(0..1_000_000))
+    format!("{:06}", rand::random_range(0..1_000_000))
 }
 
 pub fn valid_email_code(code: &str) -> bool {

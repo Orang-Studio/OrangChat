@@ -2,7 +2,7 @@
 """Build the game-presence artwork set from games.json.
 
 Every registry entry gets exactly one 128x128 webp tile in
-packages/client/public/games/. Sources are tried best-first:
+platforms/web/public/games/. Sources are tried best-first:
 
   1. Valve's store capsule, for anything with a steamAppId (~97% of the
      registry).
@@ -47,7 +47,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[3]
 REGISTRY = ROOT / "packages" / "shared" / "games.json"
 NON_STEAM = Path(__file__).resolve().parent / "non-steam-games.json"
-OUT_DIR = ROOT / "packages" / "client" / "public" / "games"
+OUT_DIR = ROOT / "platforms" / "web" / "public" / "games"
 FONT_PATH = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
 
 SIZE = 128

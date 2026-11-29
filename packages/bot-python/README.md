@@ -50,8 +50,4 @@ Inside an existing event loop, use `await client.start()` instead of
   it is prevented here rather than left to every handler to remember.
 - Self-hosting: pass `base_url`.
 
-Full documentation: [`docs/BOTS.md`](https://github.com/Vakarux12/orangchat/blob/main/docs/BOTS.md)
 
-## Licence
-
-MIT

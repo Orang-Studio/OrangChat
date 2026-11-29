@@ -1,15 +1,6 @@
-"""Wire models.
-
-Deliberately tolerant: every model is built with :meth:`from_dict`, which reads
-the keys it knows and ignores the rest. The server adds fields over time, and a
-bot written against an older release must keep running when it does.
-"""
-
 from __future__ import annotations
-
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
-
 if TYPE_CHECKING:
     from .client import Client
 

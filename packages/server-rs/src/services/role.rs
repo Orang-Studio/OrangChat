@@ -1,4 +1,3 @@
-
 use sqlx::QueryBuilder;
 
 use crate::error::{AppError, AppResult};
@@ -9,12 +8,35 @@ use crate::services::membership;
 use crate::services::server::MemberDetail;
 use crate::state::AppState;
 
+pub const ROLE_ICONS: &[&str] = &[
+    "crown", "shield", "sword", "star", "flame", "bolt", "gem", "heart", "code", "wrench",
+    "megaphone", "music", "gamepad", "skull", "rocket", "leaf", "eye", "lock", "sparkles",
+    "trophy",
+];
+
+pub fn normalize_role_icon(raw: Option<String>) -> AppResult<Option<String>> {
+    match raw {
+        None => Ok(None),
+        Some(s) => {
+            let trimmed = s.trim();
+            if trimmed.is_empty() {
+                Ok(None)
+            } else if ROLE_ICONS.contains(&trimmed) {
+                Ok(Some(trimmed.to_string()))
+            } else {
+                Err(AppError::BadRequest("Invalid role icon".into()))
+            }
+        }
+    }
+}
+
 pub struct NewRole {
     pub name: String,
     pub color: Option<i32>,
     pub permissions: Option<String>,
     pub hoist: Option<bool>,
     pub mentionable: Option<bool>,
+    pub icon: Option<String>,
 }
 
 #[derive(Default)]
@@ -25,6 +47,7 @@ pub struct RolePatch {
     pub position: Option<i32>,
     pub hoist: Option<bool>,
     pub mentionable: Option<bool>,
+    pub icon: Option<Option<String>>,
 }
 
 pub async fn create_role(
@@ -33,6 +56,7 @@ pub async fn create_role(
     actor_id: &str,
     input: NewRole,
 ) -> AppResult<RoleRow> {
+    let icon = normalize_role_icon(input.icon)?;
     let perms = input
         .permissions
         .as_deref()
@@ -50,8 +74,8 @@ pub async fn create_role(
     .execute(&mut *tx)
     .await?;
     let row = sqlx::query_as::<_, RoleRow>(
-        r#"INSERT INTO "Role" (id, "serverId", name, color, permissions, position, hoist, mentionable)
-           VALUES ($1, $2, $3, $4, $5, 1, $6, $7) RETURNING *"#,
+        r#"INSERT INTO "Role" (id, "serverId", name, color, permissions, position, hoist, mentionable, icon)
+           VALUES ($1, $2, $3, $4, $5, 1, $6, $7, $8) RETURNING *"#,
     )
     .bind(cuid())
     .bind(server_id)
@@ -60,6 +84,7 @@ pub async fn create_role(
     .bind(perms)
     .bind(input.hoist.unwrap_or(false))
     .bind(input.mentionable.unwrap_or(false))
+    .bind(icon)
     .fetch_one(&mut *tx)
     .await?;
     tx.commit().await?;
@@ -96,6 +121,10 @@ pub async fn update_role(
     if let Some(pos) = patch.position {
         membership::assert_role_below(state, server_id, actor_id, pos).await?;
     }
+    let icon = match patch.icon {
+        Some(raw) => Some(normalize_role_icon(raw)?),
+        None => None,
+    };
 
     if patch.name.is_none()
         && patch.color.is_none()
@@ -103,6 +132,7 @@ pub async fn update_role(
         && patch.position.is_none()
         && patch.hoist.is_none()
         && patch.mentionable.is_none()
+        && icon.is_none()
     {
         return Ok(role);
     }
@@ -128,6 +158,9 @@ pub async fn update_role(
     if let Some(mentionable) = patch.mentionable {
         sep.push(r#"mentionable = "#)
             .push_bind_unseparated(mentionable);
+    }
+    if let Some(icon) = icon {
+        sep.push(r#"icon = "#).push_bind_unseparated(icon);
     }
     qb.push(r#" WHERE id = "#)
         .push_bind(role_id)
@@ -401,4 +434,24 @@ pub async fn get_member_with_roles(
         user,
         role_ids,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn role_icon_validation() {
+        assert_eq!(ROLE_ICONS.len(), 20);
+        assert_eq!(normalize_role_icon(None).unwrap(), None);
+        assert_eq!(normalize_role_icon(Some("".into())).unwrap(), None);
+        assert_eq!(normalize_role_icon(Some("   ".into())).unwrap(), None);
+        for icon in ROLE_ICONS {
+            assert_eq!(
+                normalize_role_icon(Some((*icon).into())).unwrap(),
+                Some((*icon).into())
+            );
+        }
+        assert!(normalize_role_icon(Some("unknown".into())).is_err());
+    }
 }

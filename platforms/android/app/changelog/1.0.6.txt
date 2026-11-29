@@ -1,0 +1,17 @@
+OrangChat 1.0.6
+
+Fixed
+- No more random sign-outs from a token refresh race: when the realtime
+  socket reconnected while a failed request was also trying to renew the
+  session, both could spend the single-use refresh token and one was
+  rejected as invalid. All token refreshes now go through one shared
+  gate, so concurrent callers reuse the same fresh token instead of
+  racing each other into a logout.
+
+- Joining a call that was already going no longer leaves the phone
+  ringing. Answering from the chat or the call card counts as picking
+  up, so the incoming-call notification and its tone now clear instead
+  of hanging around over the call you just joined - where declining
+  would have hung it up. Answering on one device also stops the ring on
+  your others, and a call card stops reading "Ringing..." once people
+  are actually connected.

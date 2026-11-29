@@ -19,9 +19,10 @@ use crate::timefmt::{iso, iso_opt};
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/profile/widgets/catalog", get(catalog))
+        .route("/profile/name-fonts", get(name_fonts))
         .route("/profile/fields", post(push_fields))
         .route("/me/field-tokens", get(list_tokens).post(mint_token))
-        .route("/me/field-tokens/{tokenId}", delete(revoke_token))
+        .route("/me/field-tokens/:tokenId", delete(revoke_token))
 }
 
 async fn catalog(
@@ -39,6 +40,18 @@ async fn catalog(
         "defaultLayout": state.widgets.default_layout(),
     }))
     .into_response())
+}
+
+async fn name_fonts(
+    State(state): State<AppState>,
+    _user: AuthUser,
+    Query(q): Query<HashMap<String, String>>,
+) -> Result<axum::response::Response, AppError> {
+    let rev = state.name_fonts.rev();
+    if q.get("rev").map(String::as_str) == Some(rev) {
+        return Ok(StatusCode::NOT_MODIFIED.into_response());
+    }
+    Ok(Json(json!({ "rev": rev, "fonts": state.name_fonts.fonts() })).into_response())
 }
 
 type TokenRow = (String, String, String, NaiveDateTime, Option<NaiveDateTime>);

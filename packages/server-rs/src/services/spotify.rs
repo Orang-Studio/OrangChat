@@ -1,6 +1,4 @@
-
 use std::time::Duration as StdDuration;
-
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine as _;
 use chrono::{Duration, NaiveDateTime, Utc};
@@ -8,14 +6,12 @@ use redis::AsyncCommands;
 use reqwest::StatusCode;
 use serde_json::Value;
 use sqlx::FromRow;
-
 use crate::dto::ActivityDto;
 use crate::error::{AppError, AppResult};
 use crate::services::presence;
 use crate::state::AppState;
 
 const POLL_INTERVAL: StdDuration = StdDuration::from_secs(15);
-
 pub const ACTIVITY_KIND: &str = "listening";
 
 #[derive(Debug, FromRow)]
@@ -188,6 +184,8 @@ fn activity_from_playback(body: &Value) -> Option<ActivityDto> {
         kind: ACTIVITY_KIND.into(),
         name,
         details,
+        source: None,
+        album: None,
         url,
         image_url,
         started_at,

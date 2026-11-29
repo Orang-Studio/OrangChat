@@ -1,0 +1,100 @@
+{
+  "fonts": [
+    {
+      "slug": "inter",
+      "label": "Inter",
+      "group": "sans",
+      "cssFamily": "OC Inter",
+      "androidFamily": "Inter",
+      "bold": true
+    },
+    {
+      "slug": "space-grotesk",
+      "label": "Space Grotesk",
+      "group": "sans",
+      "cssFamily": "OC Space Grotesk",
+      "androidFamily": "Space Grotesk",
+      "bold": true
+    },
+    {
+      "slug": "comfortaa",
+      "label": "Comfortaa",
+      "group": "sans",
+      "cssFamily": "OC Comfortaa",
+      "androidFamily": "Comfortaa",
+      "bold": true
+    },
+    {
+      "slug": "lora",
+      "label": "Lora",
+      "group": "serif",
+      "cssFamily": "OC Lora",
+      "androidFamily": "Lora",
+      "bold": true
+    },
+    {
+      "slug": "playfair-display",
+      "label": "Playfair Display",
+      "group": "serif",
+      "cssFamily": "OC Playfair Display",
+      "androidFamily": "Playfair Display",
+      "bold": true
+    },
+    {
+      "slug": "cinzel",
+      "label": "Cinzel",
+      "group": "serif",
+      "cssFamily": "OC Cinzel",
+      "androidFamily": "Cinzel",
+      "bold": true
+    },
+    {
+      "slug": "jetbrains-mono",
+      "label": "JetBrains Mono",
+      "group": "mono",
+      "cssFamily": "OC JetBrains Mono",
+      "androidFamily": "JetBrains Mono",
+      "bold": true
+    },
+    {
+      "slug": "bebas-neue",
+      "label": "Bebas Neue",
+      "group": "display",
+      "cssFamily": "OC Bebas Neue",
+      "androidFamily": "Bebas Neue",
+      "bold": false
+    },
+    {
+      "slug": "orbitron",
+      "label": "Orbitron",
+      "group": "display",
+      "cssFamily": "OC Orbitron",
+      "androidFamily": "Orbitron",
+      "bold": true
+    },
+    {
+      "slug": "press-start-2p",
+      "label": "Press Start 2P",
+      "group": "display",
+      "cssFamily": "OC Press Start 2P",
+      "androidFamily": "Press Start 2P",
+      "bold": false
+    },
+    {
+      "slug": "pacifico",
+      "label": "Pacifico",
+      "group": "handwriting",
+      "cssFamily": "OC Pacifico",
+      "androidFamily": "Pacifico",
+      "bold": false
+    },
+    {
+      "slug": "caveat",
+      "label": "Caveat",
+      "group": "handwriting",
+      "cssFamily": "OC Caveat",
+      "androidFamily": "Caveat",
+      "bold": true
+    }
+  ]
+}

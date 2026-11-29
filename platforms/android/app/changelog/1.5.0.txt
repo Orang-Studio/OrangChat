@@ -1,0 +1,8 @@
+OrangChat 1.5.0 — OAuth, 3-Method 2FA & Orang Ecosystem Update
+
+• Separate OAuth Login & Expanded Providers: Dedicated OAuth providers screen supporting Google, Discord, Microsoft, Apple, Facebook, and Proton (custom OIDC).
+• 3-Method Two-Factor Authentication: Verify sign-ins with Authenticator apps (Google Authenticator / Ente Auth), single-use Backup Codes, or instant Tap-to-Approve ("Yes, it's me") right on your Android phone.
+• Composer Smart Popups: Inline OrangCalc math evaluator, InstaDownload clean Instagram video converter (no tracking or end credits), OrangMove large transfer banner + expiry attribution ("This was made into reality by OrangMove service!"), and OrangMate chess game analyzer cards.
+• OrangTask Integration: Long-press any message to add it directly as a task in OrangTask.
+• Role Icons, Community Tag Join & Crisp Badges: 20 selectable role icons, Turn On / Turn Off permission buttons, clickable Community Tags with Join Server, Matrix digital number rain, and inline crisp badges across every profile.
+• 14 Built-In Themes & Session Stability Fix: Oranges.lt Obsidian redesign with 14 live themes and rebuilt encrypted session persistence.
