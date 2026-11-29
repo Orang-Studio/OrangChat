@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 import logging
+from contextlib import suppress
 from typing import Any, Awaitable, Callable, TypeVar
 import socketio
 from .models import Message, Server, User
@@ -13,15 +14,6 @@ log = logging.getLogger("orangchat")
 DEFAULT_BASE_URL = "https://orangchat.lt"
 Handler = Callable[..., Awaitable[None] | None]
 H = TypeVar("H", bound=Handler)
-
-_EVENT_MAP = {
-    "message:new": "message",
-    "message:updated": "message_update",
-    "message:deleted": "message_delete",
-    "reaction:add": "reaction_add",
-    "reaction:remove": "reaction_remove",
-    "typing": "typing",
-}
 
 
 class Client:
@@ -153,10 +145,8 @@ class Client:
             finally:
                 await self.close()
 
-        try:
+        with suppress(KeyboardInterrupt):
             asyncio.run(runner())
-        except KeyboardInterrupt:
-            pass
 
 
     async def send_message(

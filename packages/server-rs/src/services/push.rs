@@ -142,7 +142,8 @@ impl Push {
                 .https_only(true)
                 .timeout(Duration::from_secs(10))
                 .build()
-                .unwrap_or_default(),
+                .inspect_err(|error| tracing::error!(%error, "Could not initialize HTTPS push client"))
+                .ok()?,
         })
     }
 
@@ -428,13 +429,14 @@ async fn send_fcm(push: &Push, sub: &Subscription, payload: &PushPayload) -> Res
         }
     });
 
-    let url = format!(
-        "https://fcm.googleapis.com/v1/projects/{}/messages:send",
-        fcm.account.project_id
-    );
+    let mut url = reqwest::Url::parse("https://fcm.googleapis.com")
+        .map_err(|e| Delivery::Failed(e.to_string()))?;
+    url.path_segments_mut()
+        .map_err(|_| Delivery::Failed("Invalid FCM endpoint".into()))?
+        .extend(["v1", "projects", &fcm.account.project_id, "messages:send"]);
     let res = push
         .client
-        .post(&url)
+        .post(url)
         .bearer_auth(token)
         .json(&body)
         .send()

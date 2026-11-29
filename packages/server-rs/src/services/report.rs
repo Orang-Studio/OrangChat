@@ -314,7 +314,6 @@ mod tests {
     use p256::pkcs8::EncodePublicKey;
     use rand::rand_core::UnwrapErr;
     use rand::rngs::SysRng;
-    use rand::Rng;
 
     #[test]
     fn malformed_envelopes_are_rejected_without_panicking() {
@@ -343,10 +342,9 @@ mod tests {
             ciphertext: &empty,
         };
         let aad = message_aad("channel-1", &metadata);
-        let mut message_key = [0_u8; 32];
-        UnwrapErr(SysRng).fill_bytes(&mut message_key);
+        let message_key = aes_gcm::Key::<Aes256Gcm>::generate_from_rng(&mut UnwrapErr(SysRng));
         let plaintext = br#"{"v":1,"text":"reported message"}"#;
-        let cipher = Aes256Gcm::new_from_slice(&message_key).unwrap();
+        let cipher = Aes256Gcm::new(&message_key);
         let ciphertext = cipher
             .encrypt(
                 Nonce::from_slice(&MESSAGE_NONCE),

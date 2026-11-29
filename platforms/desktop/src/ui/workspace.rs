@@ -3436,38 +3436,10 @@ impl WorkspaceView {
             let req_uid = uid.clone();
             let (tx, rx) = async_channel::bounded(1);
             crate::runtime::spawn(async move {
-                let url = format!("{}/api/users/{req_uid}", api.base_url());
-                let client = reqwest::Client::new();
-                let mut req = client
-                    .get(&url)
-                    .header("X-Client-Platform", "desktop")
-                    .header("X-Client-Version", env!("CARGO_PKG_VERSION"));
-                if let Some(tok) = api.access_token() {
-                    req = req.bearer_auth(tok);
-                }
-                let profile_data = if let Ok(r) = req.send().await {
-                    if r.status().is_success() {
-                        r.json::<serde_json::Value>().await.ok().map(|v| {
-                            let css = v
-                                .get("profileCss")
-                                .and_then(|s| s.as_str())
-                                .map(str::to_string);
-                            let avatar = v
-                                .get("avatarUrl")
-                                .and_then(|s| s.as_str())
-                                .map(str::to_string);
-                            let banner = v
-                                .get("bannerUrl")
-                                .and_then(|s| s.as_str())
-                                .map(str::to_string);
-                            (css, avatar, banner)
-                        })
-                    } else {
-                        None
-                    }
-                } else {
-                    None
-                };
+                let profile_data = api.get_user_profile(&req_uid).await.ok().map(|profile| {
+                    let user = profile.user;
+                    (user.profile_css, user.avatar_url, user.banner_url)
+                });
                 let _ = tx.send(profile_data).await;
             });
             cx.spawn(async move |this, cx| {

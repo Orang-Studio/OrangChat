@@ -85,9 +85,15 @@ const PROBE_TIMEOUT_MS = 10_000;
 
 const THUMB_EDGE = 400;
 
-function awaitMetadata(element: HTMLMediaElement): Promise<boolean> {
+function mediaObjectUrl(file: File, kind: 'audio' | 'video'): string | null {
+  const type = contentTypeOf(file);
+  if (!type.startsWith(kind + '/')) return null;
+  return URL.createObjectURL(file.type === type ? file : file.slice(0, file.size, type));
+}
+
+function awaitMetadata(element: HTMLMediaElement, url: string): Promise<boolean> {
   return new Promise((resolve) => {
-    const timer = setTimeout(finish, PROBE_TIMEOUT_MS, true);
+    const timer = setTimeout(finish, PROBE_TIMEOUT_MS, false);
     function finish(ok: boolean) {
       clearTimeout(timer);
       element.onloadedmetadata = null;
@@ -96,16 +102,17 @@ function awaitMetadata(element: HTMLMediaElement): Promise<boolean> {
     }
     element.onloadedmetadata = () => finish(true);
     element.onerror = () => finish(false);
+    element.preload = 'metadata';
+    element.src = encodeURI(url);
   });
 }
 
 async function probeAudio(file: File): Promise<MediaMeta | null> {
-  const url = URL.createObjectURL(file);
+  const url = mediaObjectUrl(file, 'audio');
+  if (!url) return null;
   try {
     const audio = document.createElement('audio');
-    audio.preload = 'metadata';
-    audio.src = url;
-    if (!(await awaitMetadata(audio))) return null;
+    if (!(await awaitMetadata(audio, url))) return null;
     const duration = audio.duration;
     return Number.isFinite(duration) && duration > 0 ? { duration } : {};
   } finally {
@@ -132,12 +139,11 @@ function seekTo(video: HTMLVideoElement, time: number): Promise<void> {
 }
 
 async function probeVideo(file: File): Promise<MediaMeta | null> {
-  const url = URL.createObjectURL(file);
+  const url = mediaObjectUrl(file, 'video');
+  if (!url) return null;
   try {
     const video = document.createElement('video');
-    video.preload = 'metadata';
-    video.src = url;
-    if (!(await awaitMetadata(video))) return null;
+    if (!(await awaitMetadata(video, url))) return null;
     const duration =
       Number.isFinite(video.duration) && video.duration > 0 ? video.duration : undefined;
 
@@ -179,12 +185,11 @@ export async function makeVideoPreview(file: File): Promise<{
   size?: { width: number; height: number };
   preview: LocalPreview | null;
 }> {
-  const url = URL.createObjectURL(file);
+  const url = mediaObjectUrl(file, 'video');
+  if (!url) return { preview: null };
   try {
     const video = document.createElement('video');
-    video.preload = 'metadata';
-    video.src = url;
-    if (!(await awaitMetadata(video))) return { preview: null };
+    if (!(await awaitMetadata(video, url))) return { preview: null };
     const duration =
       Number.isFinite(video.duration) && video.duration > 0 ? video.duration : undefined;
     const size =

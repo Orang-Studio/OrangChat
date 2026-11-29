@@ -74,6 +74,7 @@ impl ApiClient {
             }
         }
         let http = Client::builder()
+            .https_only(true)
             .cookie_provider(jar.clone())
             .user_agent(format!(
                 "OrangChatDesktop/{} (GPUI; {})",

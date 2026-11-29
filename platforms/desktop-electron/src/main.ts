@@ -81,7 +81,6 @@ function showWindow(): void {
 
 function createWindow(startHidden: boolean): BrowserWindow {
   const state = loadWindowState();
-  const settings = getSettings();
   let offlineDialog: Promise<void> | null = null;
 
   const showOffline = (reason: string, url: string): void => {
@@ -403,7 +402,7 @@ void app.whenReady().then(() => {
 
   ipcMain.handle("game:list-processes", async (event) => {
     if (!isTrustedSender(event)) return [];
-    return gamePresence?.listProcesses() ?? [];
+    return (await gamePresence?.listProcesses()) ?? [];
   });
 
   ipcMain.handle("game:get-overrides", (event) => {

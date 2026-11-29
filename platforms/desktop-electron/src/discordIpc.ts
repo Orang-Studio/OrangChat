@@ -152,13 +152,15 @@ export function toPresence(
 }
 
 export async function fetchAppInfo(clientId: string): Promise<AppInfo> {
+  if (!/^\d{1,20}$/.test(clientId)) return { name: null, icon: null, assets: {} };
+  const id = encodeURIComponent(clientId);
   const get = async (url: string): Promise<unknown> => {
-    const response = await fetch(url, { signal: AbortSignal.timeout(5_000) });
+    const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(5_000) });
     return response.ok ? response.json() : null;
   };
   const [rpc, assets] = await Promise.all([
-    get(`https://discord.com/api/v9/applications/${clientId}/rpc`).catch(() => null),
-    get(`https://discord.com/api/v9/oauth2/applications/${clientId}/assets`).catch(() => null),
+    get(`https://discord.com/api/v9/applications/${id}/rpc`).catch(() => null),
+    get(`https://discord.com/api/v9/oauth2/applications/${id}/assets`).catch(() => null),
   ]);
   const info = record(rpc);
   const map: Record<string, string> = {};

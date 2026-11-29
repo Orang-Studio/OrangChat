@@ -6,6 +6,7 @@ pub mod message;
 pub mod storage;
 pub mod thumbhash;
 
+use aes_gcm::aead::Generate;
 use base64::Engine;
 use rand::rngs::SysRng;
 use rand_core::{Rng, UnwrapErr};
@@ -213,9 +214,7 @@ pub fn random_bytes(len: usize) -> Vec<u8> {
 }
 
 pub fn random_array<const N: usize>() -> [u8; N] {
-    let mut out = [0u8; N];
-    os_rng().fill_bytes(&mut out);
-    out
+    <[u8; N]>::generate_from_rng(&mut os_rng())
 }
 
 pub use attachment::{open_attachment_ref, open_file, seal_file, SealedFile};

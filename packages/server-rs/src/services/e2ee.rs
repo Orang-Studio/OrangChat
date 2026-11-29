@@ -885,7 +885,7 @@ pub async fn mint_epoch(
     owned_active_device(state, user_id, &input.created_by).await?;
 
     let recipients = member_devices(state, channel_id).await?;
-    let mut decoded = Vec::with_capacity(input.envelopes.len().min(MAX_ENVELOPES_PER_EPOCH));
+    let mut decoded = Vec::new();
     for envelope in &input.envelopes {
         if !recipients.iter().any(|d| d.id == envelope.device_id) {
             return Err(AppError::BadRequest(

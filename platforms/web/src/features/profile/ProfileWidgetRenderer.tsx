@@ -161,7 +161,7 @@ function renderBlock(
 
     case "image": {
       const raw = substitute(block.src, source);
-      const src = raw.includes("{") ? null : safeUrl(raw);
+      const src = raw.includes("{") ? null : safeUrl(raw, "image");
       if (!src) return null;
       return (
         <img

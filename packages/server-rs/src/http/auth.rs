@@ -1,4 +1,4 @@
-use axum::extract::{Form, Path, Query, State};
+use axum::extract::{DefaultBodyLimit, Form, Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use axum::routing::{get, post};
@@ -55,7 +55,7 @@ pub fn routes() -> Router<AppState> {
             "/oauth/:provider/callback",
             get(oauth_callback_get).post(oauth_callback_post),
         )
-        .route("/qr/start", post(qr_start))
+        .route("/qr/start", post(qr_start).layer(DefaultBodyLimit::max(4096)))
         .route("/qr/poll", get(qr_poll))
         .route("/qr/scan", post(qr_scan))
         .route("/qr/approve", post(qr_approve))
@@ -137,7 +137,9 @@ async fn qr_start(
     let parsed: QrStartBody = if body.is_empty() {
         QrStartBody::default()
     } else {
-        serde_json::from_slice(&body).map_err(|_| bad_request("Invalid JSON body"))?
+        Json::<QrStartBody>::from_bytes(&body)
+            .map_err(|_| bad_request("Invalid JSON body"))?
+            .0
     };
 
     let e2ee_request = match (
@@ -1328,7 +1330,7 @@ async fn logout(State(state): State<AppState>, jar: CookieJar) -> AppResult<impl
             );
         }
     }
-    Ok((jar.add(clear_refresh_cookie(&state.config)), Json(json!({ "ok": true }))))
+    Ok((jar.add(clear_refresh_cookie()), Json(json!({ "ok": true }))))
 }
 
 async fn get_me(State(state): State<AppState>, user: AuthUser) -> AppResult<Json<SelfUserDto>> {
@@ -1764,7 +1766,7 @@ async fn oauth_start(
 
     let cookie = Cookie::build((OAUTH_STATE_COOKIE, csrf.clone()))
         .http_only(true)
-        .secure(state.config.is_prod())
+        .secure(true)
         .same_site(SameSite::Lax)
         .path("/api/auth")
         .max_age(time::Duration::seconds(600))
@@ -1774,7 +1776,7 @@ async fn oauth_start(
         .remove(
             Cookie::build((OAUTH_CLIENT_COOKIE, ""))
                 .http_only(true)
-                .secure(state.config.is_prod())
+                .secure(true)
                 .same_site(SameSite::Lax)
                 .path("/api/auth"),
         )
@@ -1783,7 +1785,7 @@ async fn oauth_start(
         jar.add(
             Cookie::build((OAUTH_CLIENT_COOKIE, ANDROID_OAUTH_CLIENT))
                 .http_only(true)
-                .secure(state.config.is_prod())
+                .secure(true)
                 .same_site(SameSite::Lax)
                 .path("/api/auth")
                 .max_age(time::Duration::seconds(600))
@@ -1849,14 +1851,14 @@ async fn oauth_callback_inner(
         .remove(
             Cookie::build((OAUTH_STATE_COOKIE, ""))
                 .http_only(true)
-                .secure(state.config.is_prod())
+                .secure(true)
                 .same_site(SameSite::Lax)
                 .path("/api/auth"),
         )
         .remove(
             Cookie::build((OAUTH_CLIENT_COOKIE, ""))
                 .http_only(true)
-                .secure(state.config.is_prod())
+                .secure(true)
                 .same_site(SameSite::Lax)
                 .path("/api/auth"),
         );

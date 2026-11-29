@@ -109,6 +109,9 @@ describe('safeUrl', () => {
     expect(safeUrl('https://example.com/a')).toBe('https://example.com/a');
     expect(safeUrl('mailto:a@b.c')).toBe('mailto:a@b.c');
     expect(safeUrl('/settings')).toBe('/settings');
+    expect(safeUrl('/media/a%20b?q=x&size=1', 'image')).toBe('/media/a%20b?q=x&size=1');
+    expect(safeUrl('/media/<pic>.jpg', 'image')).toBe('/media/%3Cpic%3E.jpg');
+    expect(safeUrl('mailto:a@b.c', 'image')).toBeNull();
   });
 
   it('drops script-bearing, protocol-relative, and unparseable urls', () => {
@@ -116,6 +119,8 @@ describe('safeUrl', () => {
     expect(safeUrl(' JavaScript:alert(1)')).toBeNull();
     expect(safeUrl('data:text/html,<script>alert(1)</script>')).toBeNull();
     expect(safeUrl('//evil.example/payload.png')).toBeNull();
+    expect(safeUrl('/\\outside.example/picture')).toBeNull();
+    expect(safeUrl('/\n/outside.example/picture')).toBeNull();
     expect(safeUrl('not a url')).toBeNull();
     expect(safeUrl('')).toBeNull();
   });

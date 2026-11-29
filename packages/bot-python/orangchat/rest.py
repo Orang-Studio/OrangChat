@@ -34,13 +34,13 @@ class Rest:
         async with session.request(method, f"{self._base_url}{path}", json=body) as res:
             text = await res.text()
             if res.status >= 400:
-                message = text or res.reason or "request failed"
                 try:
                     parsed = json.loads(text)
-                    if isinstance(parsed, dict) and parsed.get("error"):
-                        message = str(parsed["error"])
-                except ValueError:
-                    pass
+                except json.JSONDecodeError:
+                    parsed = None
+                message = text or res.reason or "request failed"
+                if isinstance(parsed, dict) and parsed.get("error"):
+                    message = str(parsed["error"])
                 raise OrangChatError(res.status, message)
 
             if res.status == 204 or not text:

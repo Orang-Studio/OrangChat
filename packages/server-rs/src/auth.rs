@@ -411,17 +411,17 @@ pub async fn revoke_all_refresh_tokens(
 pub fn set_refresh_cookie(cfg: &Config, token: String) -> Cookie<'static> {
     Cookie::build((REFRESH_COOKIE, token))
         .http_only(true)
-        .secure(cfg.is_prod())
+        .secure(true)
         .same_site(SameSite::Lax)
         .path(COOKIE_PATH)
         .max_age(time::Duration::seconds(cfg.refresh_ttl_seconds))
         .build()
 }
 
-pub fn clear_refresh_cookie(cfg: &Config) -> Cookie<'static> {
+pub fn clear_refresh_cookie() -> Cookie<'static> {
     Cookie::build((REFRESH_COOKIE, ""))
         .http_only(true)
-        .secure(cfg.is_prod())
+        .secure(true)
         .same_site(SameSite::Lax)
         .path(COOKIE_PATH)
         .max_age(time::Duration::seconds(0))
@@ -434,7 +434,6 @@ mod tests {
 
     fn test_config() -> Config {
         Config {
-            node_env: "test".into(),
             port: 3001,
             client_origin: "https://chat.oranges.lt".into(),
             android_origins: vec![],

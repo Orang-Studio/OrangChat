@@ -5,7 +5,6 @@ use crate::services::update_policy::{PlatformPolicy, UpdatePolicy};
 
 #[derive(Clone)]
 pub struct Config {
-    pub node_env: String,
     pub port: u16,
     pub client_origin: String,
     pub android_origins: Vec<String>,
@@ -71,10 +70,6 @@ pub struct Config {
 }
 
 impl Config {
-    pub fn is_prod(&self) -> bool {
-        self.node_env == "production"
-    }
-
     pub fn from_env() -> Result<Config, String> {
         let database_url = req("DATABASE_URL")?;
         let jwt_access_secret = req("JWT_ACCESS_SECRET")?;
@@ -102,7 +97,6 @@ impl Config {
             .collect::<Result<Vec<_>, _>>()?;
 
         Ok(Config {
-            node_env: env::var("NODE_ENV").unwrap_or_else(|_| "development".into()),
             port: env::var("PORT")
                 .ok()
                 .and_then(|p| p.parse().ok())

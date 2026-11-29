@@ -96,15 +96,15 @@ export function listFrom(source: PlaceholderSource, path: string): Record<string
   return raw.filter((item): item is Record<string, unknown> => !!item && typeof item === "object");
 }
 
-const SAFE_URL_SCHEMES = new Set(["http:", "https:", "mailto:"]);
-
-export function safeUrl(raw: string | null | undefined): string | null {
-  if (isBlank(raw)) return null;
-  const value = raw!.trim();
-  if ((value.startsWith("/") && !value.startsWith("//")) || value.startsWith("#")) return value;
+export function safeUrl(raw: string | null | undefined, kind: "link" | "image" = "link"): string | null {
+  const value = raw?.trim();
+  if (!value || /[\\\u0000-\u001f\u007f]/.test(value) || value.startsWith("//")) return null;
+  const escaped = value.replace(/[<>"`]/g, encodeURIComponent);
+  if (escaped.startsWith("/") || escaped.startsWith("#")) return escaped;
   try {
-    const parsed = new URL(value);
-    return SAFE_URL_SCHEMES.has(parsed.protocol) ? parsed.href : null;
+    const url = new URL(escaped);
+    if (url.protocol === "https:" || url.protocol === "http:") return url.href;
+    return kind === "link" && url.protocol === "mailto:" ? url.href : null;
   } catch {
     return null;
   }

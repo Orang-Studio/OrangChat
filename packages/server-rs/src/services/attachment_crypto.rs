@@ -1,8 +1,7 @@
-use aes_gcm::aead::{Aead, KeyInit, Payload};
+use aes_gcm::aead::{Aead, Generate, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Nonce};
 use rand::rand_core::UnwrapErr;
 use rand::rngs::SysRng;
-use rand::Rng;
 use crate::config::Config;
 use crate::error::{AppError, AppResult};
 const MAGIC: &[u8; 8] = b"ORANGAE1";
@@ -26,9 +25,7 @@ impl AttachmentCipher {
     }
 
     pub fn encrypt(&self, plaintext: &[u8], storage_id: &str) -> AppResult<Vec<u8>> {
-        let mut nonce_bytes = [0_u8; NONCE_LEN];
-        UnwrapErr(SysRng).fill_bytes(&mut nonce_bytes);
-        let nonce = Nonce::from_slice(&nonce_bytes);
+        let nonce = Nonce::generate_from_rng(&mut UnwrapErr(SysRng));
         let ciphertext = self
             .cipher
             .encrypt(
@@ -68,16 +65,14 @@ impl AttachmentCipher {
 #[cfg(test)]
 mod tests {
     use super::AttachmentCipher;
-    use aes_gcm::{Aes256Gcm, KeyInit};
+    use aes_gcm::{aead::Generate, Aes256Gcm, Key, KeyInit};
     use rand::rand_core::UnwrapErr;
     use rand::rngs::SysRng;
-    use rand::Rng;
 
     fn cipher() -> AttachmentCipher {
-        let mut key = [0_u8; 32];
-        UnwrapErr(SysRng).fill_bytes(&mut key);
+        let key = Key::<Aes256Gcm>::generate_from_rng(&mut UnwrapErr(SysRng));
         AttachmentCipher {
-            cipher: Aes256Gcm::new_from_slice(&key).expect("AES-256 key has validated length"),
+            cipher: Aes256Gcm::new(&key),
         }
     }
 
