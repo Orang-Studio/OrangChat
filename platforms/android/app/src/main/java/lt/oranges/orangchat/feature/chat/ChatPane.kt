@@ -1098,9 +1098,9 @@ fun ChatPane(
                 if (reportSent) {
                     Text(
                         if (target.ciphertext != null) {
-                            "Only this message was disclosed. OrangChat verified its encryption tag and sender-device signature; the rest of the conversation remains private."
+                            "We can now read this one message. The rest of the conversation stays private."
                         } else {
-                            "The message was preserved for review."
+                            "We saved the message and will look at it."
                         },
                         color = c.inkSecondary,
                         fontSize = 14.sp,

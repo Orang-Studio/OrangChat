@@ -1,5 +1,6 @@
 package lt.oranges.orangchat.feature.report
 
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -87,6 +88,11 @@ fun ReportProblemDialog(
 
     LaunchedEffect(state.sent) {
         if (state.sent) {
+            Toast.makeText(
+                context,
+                AppStrings.get(context, R.string.catalog_report_received_2568a541),
+                Toast.LENGTH_SHORT,
+            ).show()
             vm.reset()
             onDismiss()
         }
