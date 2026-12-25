@@ -278,6 +278,7 @@ class AppViewModel @Inject constructor(
         val replyToId: String?,
         val attachmentIds: List<String>,
         val sealedAttachments: List<lt.oranges.orangchat.crypto.SealedAttachmentRef>,
+        val awaitUploads: (suspend () -> Pair<List<String>, List<lt.oranges.orangchat.crypto.SealedAttachmentRef>>)? = null,
     )
 
     private val pendingOutbox = mutableListOf<PendingOutgoing>()
@@ -405,8 +406,10 @@ class AppViewModel @Inject constructor(
         unreadStore.hydrate(cached.unreads)
         if (cached.emojis.isNotEmpty()) applyEmojis(cached.emojis)
         if (cached.sounds.isNotEmpty()) _sounds.value = cached.sounds
-        _presence.value = cached.friends.associate { it.user.id to PresenceStatus.OFFLINE } +
-            (userId to PresenceStatus.OFFLINE)
+        _presence.update { live ->
+            cached.friends.associate { it.user.id to PresenceStatus.OFFLINE } +
+                (userId to PresenceStatus.OFFLINE) + live
+        }
     }
 
     private val _e2eeError = MutableStateFlow<String?>(null)
@@ -846,6 +849,7 @@ class AppViewModel @Inject constructor(
             replyToId,
             attachmentIds,
             sealedAttachments,
+            awaitUploads,
         )
         _pendingMessageIds.update { it + localId }
         val optimistic = Message(
@@ -862,14 +866,17 @@ class AppViewModel @Inject constructor(
             current + (channelId to (current[channelId].orEmpty() + optimistic))
         }
         updateConversationLatest(optimistic)
-        if (awaitUploads == null) {
-            queueOutgoing(pending)
-            return
-        }
+        uploadAndQueue(pending)
+    }
+
+    private fun uploadAndQueue(pending: PendingOutgoing) {
+        val awaitUploads = pending.awaitUploads ?: return queueOutgoing(pending)
+        val localId = pending.localId
+        val channelId = pending.channelId
         viewModelScope.launch {
             runCatching { awaitUploads() }
                 .onSuccess { (ids, sealed) ->
-                    if (ids.isEmpty() && sealed.isEmpty() && normalizedContent.isBlank()) {
+                    if (ids.isEmpty() && sealed.isEmpty() && pending.content.isBlank()) {
                         _pendingMessageIds.update { it - localId }
                         _messages.update { current ->
                             current + (channelId to current[channelId].orEmpty().filterNot { it.id == localId })
@@ -878,8 +885,9 @@ class AppViewModel @Inject constructor(
                     }
                     queueOutgoing(
                         pending.copy(
-                            attachmentIds = attachmentIds + ids,
-                            sealedAttachments = sealedAttachments + sealed,
+                            attachmentIds = pending.attachmentIds + ids,
+                            sealedAttachments = pending.sealedAttachments + sealed,
+                            awaitUploads = null,
                         ),
                     )
                 }
@@ -1031,17 +1039,8 @@ class AppViewModel @Inject constructor(
         val failed = failedOutbox.firstOrNull { it.localId == localId } ?: return
         failedOutbox.removeAll { it.localId == localId }
         _failedMessageIds.update { it - localId }
-        pendingOutbox += failed
-        e2eeRepository.saveQueuedMessage(
-            failed.localId,
-            failed.channelId,
-            failed.content,
-            failed.replyToId,
-            failed.attachmentIds,
-            failed.sealedAttachments,
-        )
         _pendingMessageIds.update { it + localId }
-        flushPendingMessages()
+        uploadAndQueue(failed)
     }
 
     fun discardFailedMessage(localId: String) {
@@ -1675,7 +1674,8 @@ class AppViewModel @Inject constructor(
 
     fun clearError() { _error.value = null }
 
-    private fun observeSocket() = viewModelScope.launch {
+    // Main and not Main.immediate, the first event must wait until every field here exists
+    private fun observeSocket() = viewModelScope.launch(Dispatchers.Main) {
         socketManager.events.collect { event -> applyEvent(event) }
     }
 

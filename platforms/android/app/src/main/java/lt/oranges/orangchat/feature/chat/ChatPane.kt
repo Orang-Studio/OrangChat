@@ -2406,8 +2406,7 @@ private fun Composer(
     val enabled = if (isEditing) {
         !editSaving && (textState.text.isNotBlank() || editingMessage?.attachments?.isNotEmpty() == true)
     } else {
-        (textState.text.isNotBlank() || visibleUploads.isNotEmpty() || allowEmpty) &&
-            visibleUploads.none { it.error != null }
+        textState.text.isNotBlank() || visibleUploads.isNotEmpty() || allowEmpty
     }
     val sendDraft: () -> Unit = {
         val content = textState.text.toString().trim()
@@ -2421,7 +2420,7 @@ private fun Composer(
             if (kind != null && content != acknowledgedTokenContent) {
                 tokenWarning = kind
             } else {
-                if (visibleUploads.any { !it.settled }) {
+                if (visibleUploads.any { it.attachment == null }) {
                     onSend(
                         content,
                         emptyList(),

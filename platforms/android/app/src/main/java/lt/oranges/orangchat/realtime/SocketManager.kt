@@ -20,6 +20,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -44,6 +45,7 @@ import lt.oranges.orangchat.data.remote.JwtExpiry
 import lt.oranges.orangchat.data.remote.TokenRefresher
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import javax.inject.Inject
@@ -75,7 +77,15 @@ class SocketManager @Inject constructor(
     private val _events = MutableSharedFlow<SocketEvent>(
         extraBufferCapacity = 256,
     )
-    val events: SharedFlow<SocketEvent> = _events
+    private val presences = ConcurrentHashMap<String, SocketEvent.Presence>()
+
+    // the socket often connects before a screen listens, so a new listener hears about it here
+    val events: SharedFlow<SocketEvent> = _events.onSubscription {
+        if (isConnected) {
+            emit(SocketEvent.ConnectionState(true))
+            presences.values.forEach { emit(it) }
+        }
+    }
 
     val isConnected: Boolean get() = socket?.connected() == true
 
@@ -214,6 +224,7 @@ class SocketManager @Inject constructor(
 
     private fun registerListeners(s: Socket) {
         s.on(Socket.EVENT_CONNECT) { _ ->
+            presences.clear()
             startPresenceHeartbeat(s)
             activeChannelId?.let { s.emit("channel:join", it) }
             s.emit("presence:lifecycle", if (backgroundedAt == 0L) "online" else "idle")
@@ -254,7 +265,9 @@ class SocketManager @Inject constructor(
                 val activities = it.optJSONArray("activities")
                     ?.let { array -> json.decodeFromString<List<lt.oranges.orangchat.data.model.UserActivity>>(array.toString()) }
                     .orEmpty()
-                emit(SocketEvent.Presence(it.optString("userId"), it.optString("status"), devices, activities))
+                val presence = SocketEvent.Presence(it.optString("userId"), it.optString("status"), devices, activities)
+                presences[presence.userId] = presence
+                emit(presence)
             }
         }
         s.on("reaction") { a ->

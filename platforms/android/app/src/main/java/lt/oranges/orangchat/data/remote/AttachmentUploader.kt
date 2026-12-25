@@ -577,7 +577,8 @@ private suspend fun Call.await(): Response = suspendCancellableCoroutine { cont 
         }
 
         override fun onFailure(call: Call, e: IOException) {
-            if (!cont.isCancelled) cont.resumeWithException(e)
+            // the text of a network error holds an address, so it stays in the log only
+            if (!cont.isCancelled) cont.resumeWithException(IOException(null, e))
         }
     })
 }

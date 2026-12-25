@@ -40,6 +40,7 @@ class AttachmentDraftViewModel @Inject constructor(
         val sourceUri: Uri? = null,
         val deleteSourceOnCleanup: Boolean = false,
         val detached: Boolean = false,
+        val channelId: String? = null,
     ) {
         val settled: Boolean get() = attachment != null || error != null
 
@@ -72,12 +73,17 @@ class AttachmentDraftViewModel @Inject constructor(
         val batch = keys.toSet()
         _uploads.update { list -> list.map { if (it.key in batch) it.copy(detached = true) else it } }
         return {
+            // asked again after a failure, only the failed files go up once more
+            _uploads.value.filter { it.key in batch && it.error != null }.forEach { failed ->
+                patch(failed.key) { it.copy(error = null, progress = 0f) }
+                startUpload(failed)
+            }
             batch.mapNotNull { jobs.remove(it) }.forEach { it.join() }
             val done = _uploads.value.filter { it.key in batch }
-            _uploads.update { list -> list.filterNot { it.key in batch } }
-            done.forEach(::cleanup)
             val failure = done.firstNotNullOfOrNull { it.error }
             if (failure != null) throw AttachmentUploadFailedException(failure)
+            _uploads.update { list -> list.filterNot { it.key in batch } }
+            done.forEach(::cleanup)
             val ids = done.flatMap { listOfNotNull(it.attachment?.id, it.sealed?.thumb?.attachmentId) }
             ids to done.mapNotNull { it.sealed }
         }
@@ -112,58 +118,63 @@ class AttachmentDraftViewModel @Inject constructor(
                 continue
             }
 
-            _uploads.update {
-                it + PendingUpload(
-                    key = key,
-                    name = info.name,
-                    size = info.size,
-                    ephemeral = info.isEphemeral,
-                    contentType = info.mimeType,
-                    previewUri = uri.takeIf { _ -> info.mimeType?.startsWith("image/") == true },
-                    sourceUri = uri,
-                    deleteSourceOnCleanup = uri in temporaryUris,
-                )
-            }
+            val upload = PendingUpload(
+                key = key,
+                name = info.name,
+                size = info.size,
+                ephemeral = info.isEphemeral,
+                contentType = info.mimeType,
+                previewUri = uri.takeIf { _ -> info.mimeType?.startsWith("image/") == true },
+                sourceUri = uri,
+                deleteSourceOnCleanup = uri in temporaryUris,
+                channelId = channelId,
+            )
+            _uploads.update { it + upload }
             created += key
-
-            jobs[key] = viewModelScope.launch {
-                runCatching {
-                    if (channelId != null && e2ee.shouldEncrypt(channelId)) {
-                        val sealed = uploader.uploadSealed(uri, info) { fraction ->
-                            patch(key) { it.copy(progress = fraction) }
-                        }
-                        sealed.attachment to sealed.ref
-                    } else {
-                        uploader.upload(uri, info) { fraction ->
-                            patch(key) { it.copy(progress = fraction) }
-                        } to null
-                    }
-                }
-                    .onSuccess { (attachment, sealed) ->
-                        _uploads.value.firstOrNull { it.key == key }?.previewUri?.let {
-                            LocalImagePreviews.remember(attachment.id, it)
-                        }
-                        patch(key) {
-                            it.copy(
-                                attachment = attachment,
-                                sealed = sealed,
-                                progress = 1f,
-                            )
-                        }
-                    }
-                    .onFailure { cause ->
-                        if (cause is CancellationException) return@onFailure
-                        Log.e("OrangChatUpload", "upload failed for ${info.name}", cause)
-                        val shown = if (cause is kotlinx.serialization.SerializationException) {
-                            "Upload failed"
-                        } else {
-                            cause.message?.takeIf { it.isNotBlank() } ?: AppStrings.get(context, R.string.catalog_upload_failed_ad0d0603)
-                        }
-                        patch(key) { it.copy(error = shown) }
-                    }
-            }
+            startUpload(upload)
         }
         return created
+    }
+
+    private fun startUpload(upload: PendingUpload) {
+        val (key, name) = upload
+        val uri = upload.sourceUri ?: return
+        val channelId = upload.channelId
+        jobs[key] = viewModelScope.launch {
+            runCatching {
+                val info = uploader.describe(uri)
+                if (channelId != null && e2ee.shouldEncrypt(channelId)) {
+                    val sealed = uploader.uploadSealed(uri, info) { fraction ->
+                        patch(key) { it.copy(progress = fraction) }
+                    }
+                    sealed.attachment to sealed.ref
+                } else {
+                    uploader.upload(uri, info) { fraction ->
+                        patch(key) { it.copy(progress = fraction) }
+                    } to null
+                }
+            }
+                .onSuccess { (attachment, sealed) ->
+                    _uploads.value.firstOrNull { it.key == key }?.previewUri?.let {
+                        LocalImagePreviews.remember(attachment.id, it)
+                    }
+                    patch(key) {
+                        it.copy(
+                            attachment = attachment,
+                            sealed = sealed,
+                            progress = 1f,
+                        )
+                    }
+                }
+                .onFailure { cause ->
+                    if (cause is CancellationException) return@onFailure
+                    Log.e("OrangChatUpload", "upload failed for $name", cause)
+                    val shown = cause.message
+                        ?.takeIf { it.isNotBlank() && cause !is kotlinx.serialization.SerializationException }
+                        ?: AppStrings.get(context, R.string.catalog_upload_failed_ad0d0603)
+                    patch(key) { it.copy(error = shown) }
+                }
+        }
     }
 
     fun remove(key: String) {
