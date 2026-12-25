@@ -17,13 +17,13 @@ win:
       arch: [x64]
     - target: zip
       arch: [x64]
-  icon: build/icon.ico
+  icon: build/icon.png
   artifactName: OrangChat-${version}-${arch}.${ext}
 linux:
   target:
     - target: AppImage
       arch: [x64]
-  icon: build/icons
+  icon: build/icon.png
   category: Network
   desktop:
     entry:
