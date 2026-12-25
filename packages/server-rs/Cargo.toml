@@ -89,3 +89,6 @@ debug = false
 [profile.release]
 opt-level = 3
 lto = "thin"
+
+[lints.clippy]
+let_underscore_future = "deny"

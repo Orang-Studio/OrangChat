@@ -15,13 +15,13 @@ use crate::state::AppState;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
-        .route("/servers/:serverId/events", get(list).post(create))
+        .route("/servers/{serverId}/events", get(list).post(create))
         .route(
-            "/events/:eventId",
+            "/events/{eventId}",
             axum::routing::patch(update).delete(remove),
         )
         .route(
-            "/events/:eventId/interest",
+            "/events/{eventId}/interest",
             put(interest).delete(uninterest),
         )
 }
@@ -87,7 +87,8 @@ async fn create(
     let _ = state
         .io()
         .to(format!("server:{server_id}"))
-        .emit("event:created", &json!(dto));
+        .emit("event:created", &json!(dto))
+        .await;
     Ok(Json(dto))
 }
 
@@ -104,7 +105,8 @@ async fn update(
     let _ = state
         .io()
         .to(format!("server:{server_id}"))
-        .emit("event:updated", &json!(dto));
+        .emit("event:updated", &json!(dto))
+        .await;
     Ok(Json(dto))
 }
 
@@ -119,7 +121,8 @@ async fn remove(
     let _ = state.io().to(format!("server:{server_id}")).emit(
         "event:deleted",
         &json!({ "serverId": server_id, "eventId": event_id }),
-    );
+    )
+    .await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -140,7 +143,8 @@ async fn set_interest(
             "eventId": event_id,
             "interestedCount": dto.interested_count,
         }),
-    );
+    )
+    .await;
     Ok(Json(dto))
 }
 

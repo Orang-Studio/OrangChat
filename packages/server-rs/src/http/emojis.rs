@@ -18,9 +18,9 @@ const MAX_EMOJI_UPLOAD: usize = 256 * 1024;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/emojis", get(list_usable))
-        .route("/servers/:serverId/emojis", get(list).post(create))
+        .route("/servers/{serverId}/emojis", get(list).post(create))
         .route(
-            "/servers/:serverId/emojis/:emojiId",
+            "/servers/{serverId}/emojis/{emojiId}",
             patch(rename).delete(remove),
         )
         .layer(DefaultBodyLimit::max(MAX_EMOJI_UPLOAD + 64 * 1024))

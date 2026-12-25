@@ -15,13 +15,13 @@ pub fn routes() -> Router<AppState> {
         .route("/e2ee/devices", get(my_devices).post(add_device))
         .route("/e2ee/devices/genesis", post(enroll_genesis))
         .route("/e2ee/devices/revoke", post(revoke_device))
-        .route("/e2ee/devices/:deviceId/seen", post(seen))
-        .route("/e2ee/users/:userId/devices", get(peer_devices))
+        .route("/e2ee/devices/{deviceId}/seen", post(seen))
+        .route("/e2ee/users/{userId}/devices", get(peer_devices))
         .route("/e2ee/transfers", post(new_transfer))
         .route("/e2ee/transfer-grant", post(transfer_grant))
         .route("/e2ee/transfer-grant/email-code", post(request_transfer_email_code))
         .route(
-            "/e2ee/transfers/:transferId/blob",
+            "/e2ee/transfers/{transferId}/blob",
             get(fetch_blob).post(store_blob),
         )
         .route(
@@ -32,9 +32,9 @@ pub fn routes() -> Router<AppState> {
         )
         .route("/e2ee/keys/deletion/cancel", get(cancel_deletion_link))
         .route("/e2ee/keys/deletion/now", post(erase_keys_now))
-        .route("/e2ee/channels/:channelId/state", get(channel_state))
-        .route("/e2ee/channels/:channelId/epochs", post(mint_epoch))
-        .route("/e2ee/channels/:channelId/keys", get(epoch_keys))
+        .route("/e2ee/channels/{channelId}/state", get(channel_state))
+        .route("/e2ee/channels/{channelId}/epochs", post(mint_epoch))
+        .route("/e2ee/channels/{channelId}/keys", get(epoch_keys))
 }
 
 #[derive(Deserialize)]
@@ -129,7 +129,7 @@ async fn revoke_device(
         .await
         .unwrap_or_default()
     {
-        let _ = state.io().to(room).emit("e2ee:device:revoked", &payload);
+        let _ = state.io().to(room).emit("e2ee:device:revoked", &payload).await;
     }
     Ok(Json(json!(device)))
 }
@@ -568,7 +568,8 @@ async fn mint_epoch(
             let _ = state
                 .io()
                 .to(format!("user:{member}"))
-                .emit("e2ee:epoch", &payload);
+                .emit("e2ee:epoch", &payload)
+                .await;
         }
     }
     Ok(Json(json!(epoch)))
@@ -596,6 +597,6 @@ async fn announce_device(state: &AppState, user_id: &str, device: &crate::dto::D
     let payload = json!({ "userId": user_id, "device": device });
     let rooms = e2ee::peer_rooms(state, user_id).await.unwrap_or_default();
     for room in rooms {
-        let _ = state.io().to(room).emit("e2ee:device:added", &payload);
+        let _ = state.io().to(room).emit("e2ee:device:added", &payload).await;
     }
 }

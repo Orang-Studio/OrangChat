@@ -16,7 +16,7 @@ pub fn routes() -> Router<AppState> {
         .route("/passkeys", get(list_passkeys))
         .route("/passkeys/register/start", post(register_passkey_start))
         .route("/passkeys/register/finish", post(register_passkey_finish))
-        .route("/passkeys/:id", patch(rename_passkey).delete(delete_passkey))
+        .route("/passkeys/{id}", patch(rename_passkey).delete(delete_passkey))
         .route("/2fa", get(status))
         .route("/2fa/setup", post(setup))
         .route("/2fa/enable", post(enable))

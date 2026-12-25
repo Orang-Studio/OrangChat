@@ -12,11 +12,11 @@ pub fn routes() -> Router<AppState> {
         .route("/bot/me", get(bot_me))
         .route("/me/bots", get(list_bots).post(create_bot))
         .route(
-            "/me/bots/:botId",
+            "/me/bots/{botId}",
             get(get_bot).patch(patch_bot).delete(delete_bot),
         )
-        .route("/me/bots/:botId/tokens", get(list_tokens).post(mint_token))
-        .route("/me/bots/:botId/tokens/:tokenId", post(revoke_token_post).delete(revoke_token))
+        .route("/me/bots/{botId}/tokens", get(list_tokens).post(mint_token))
+        .route("/me/bots/{botId}/tokens/{tokenId}", post(revoke_token_post).delete(revoke_token))
 }
 
 fn bot_json(b: &bot::BotRow) -> Value {

@@ -15,34 +15,34 @@ use crate::state::AppState;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route(
-            "/channels/:channelId/messages",
+            "/channels/{channelId}/messages",
             get(history).post(post_message),
         )
-        .route("/channels/:channelId/read", post(mark_read))
-        .route("/channels/:channelId/unread", post(mark_unread))
+        .route("/channels/{channelId}/read", post(mark_read))
+        .route("/channels/{channelId}/unread", post(mark_unread))
         .route("/me/unreads", get(unreads))
         .route("/me/e2ee-strict", get(my_e2ee_strict))
         .route(
-            "/channels/:channelId",
+            "/channels/{channelId}",
             get(get_channel).patch(patch_channel).delete(delete_channel),
         )
-        .route("/channels/:channelId/permissions", get(list_permissions))
+        .route("/channels/{channelId}/permissions", get(list_permissions))
         .route(
-            "/channels/:channelId/permissions/:targetId",
+            "/channels/{channelId}/permissions/{targetId}",
             axum::routing::put(put_permission).delete(delete_permission),
         )
-        .route("/channels/:channelId/pins", get(list_pins))
+        .route("/channels/{channelId}/pins", get(list_pins))
         .route(
-            "/channels/:channelId/pins/:messageId",
+            "/channels/{channelId}/pins/{messageId}",
             axum::routing::put(pin_message).delete(unpin_message),
         )
-        .route("/channels/:channelId/background", axum::routing::put(put_background))
-        .route("/channels/:channelId/icon", axum::routing::put(put_icon))
+        .route("/channels/{channelId}/background", axum::routing::put(put_background))
+        .route("/channels/{channelId}/icon", axum::routing::put(put_icon))
         .route(
-            "/channels/:channelId/e2ee-strict",
+            "/channels/{channelId}/e2ee-strict",
             axum::routing::put(put_e2ee_strict),
         )
-        .route("/channels/:channelId/voice", get(voice_participants))
+        .route("/channels/{channelId}/voice", get(voice_participants))
 }
 
 async fn mark_read(
@@ -55,7 +55,8 @@ async fn mark_read(
     let _ = state
         .io()
         .to(format!("user:{}", user.user_id))
-        .emit("read:state", &json!({ "channelId": channel_id }));
+        .emit("read:state", &json!({ "channelId": channel_id }))
+        .await;
     crate::services::push::notify_read(&state, &user.user_id, &channel_id).await;
     Ok(Json(json!({ "ok": true })))
 }
@@ -89,7 +90,8 @@ async fn mark_unread(
     let _ = state
         .io()
         .to(format!("user:{}", user.user_id))
-        .emit("unread:state", &wire);
+        .emit("unread:state", &wire)
+        .await;
     Ok(Json(wire))
 }
 
@@ -320,7 +322,8 @@ async fn patch_channel(
     let _ = state
         .io()
         .to(format!("server:{server_id}"))
-        .emit("channel:updated", &dto);
+        .emit("channel:updated", &dto)
+        .await;
     Ok(Json(json!(dto)))
 }
 
@@ -353,7 +356,8 @@ async fn delete_channel(
     let _ = state.io().to(format!("server:{server_id}")).emit(
         "channel:deleted",
         &json!({ "serverId": server_id, "channelId": channel_id }),
-    );
+    )
+    .await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -411,7 +415,8 @@ async fn put_permission(
             "channelId": channel_id,
             "overwrites": overwrites.iter().map(to_channel_overwrite).collect::<Vec<_>>(),
         }),
-    );
+    )
+    .await;
     Ok(Json(json!(to_channel_overwrite(&ow))))
 }
 
@@ -441,7 +446,8 @@ async fn delete_permission(
             "channelId": channel_id,
             "overwrites": overwrites.iter().map(to_channel_overwrite).collect::<Vec<_>>(),
         }),
-    );
+    )
+    .await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -477,7 +483,8 @@ async fn pin_message(
     let _ = state.io().to(format!("channel:{channel_id}")).emit(
         "message:pins",
         &json!({ "channelId": channel_id, "messageId": msg.id, "pinned": true }),
-    );
+    )
+    .await;
     Ok(Json(json!({ "ok": true })))
 }
 
@@ -491,7 +498,8 @@ async fn unpin_message(
     let _ = state.io().to(format!("channel:{channel_id}")).emit(
         "message:pins",
         &json!({ "channelId": channel_id, "messageId": message_id, "pinned": false }),
-    );
+    )
+    .await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -531,7 +539,8 @@ async fn put_background(
     let _ = state
         .io()
         .to(format!("channel:{channel_id}"))
-        .emit("channel:updated", &dto);
+        .emit("channel:updated", &dto)
+        .await;
     Ok(Json(json!(dto)))
 }
 
@@ -581,7 +590,8 @@ async fn put_icon(
     let _ = state
         .io()
         .to(format!("channel:{channel_id}"))
-        .emit("channel:updated", &dto);
+        .emit("channel:updated", &dto)
+        .await;
     Ok(Json(json!(dto)))
 }
 

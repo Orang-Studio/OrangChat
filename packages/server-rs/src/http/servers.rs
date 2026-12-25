@@ -20,25 +20,25 @@ pub fn routes() -> Router<AppState> {
         .route("/servers", post(create_server).get(list_servers))
         .route("/servers/leave-all", post(leave_all_servers))
         .route(
-            "/servers/:serverId",
+            "/servers/{serverId}",
             get(get_server).patch(update_server).delete(delete_server),
         )
         .route(
-            "/servers/:serverId/channels",
+            "/servers/{serverId}/channels",
             post(create_channel).patch(reorder_channels),
         )
-        .route("/servers/:serverId/invites", post(create_invite))
-        .route("/servers/:serverId/leave", post(leave_server))
-        .route("/servers/:serverId/search", get(search))
-        .route("/servers/:serverId/audit-log", get(audit_log))
-        .route("/servers/:serverId/bots", post(add_bot))
-        .route("/servers/:serverId/community-tag", get(community_tag_preview))
+        .route("/servers/{serverId}/invites", post(create_invite))
+        .route("/servers/{serverId}/leave", post(leave_server))
+        .route("/servers/{serverId}/search", get(search))
+        .route("/servers/{serverId}/audit-log", get(audit_log))
+        .route("/servers/{serverId}/bots", post(add_bot))
+        .route("/servers/{serverId}/community-tag", get(community_tag_preview))
         .route(
-            "/servers/:serverId/community-tag/join",
+            "/servers/{serverId}/community-tag/join",
             post(join_community_tag_server),
         )
-        .route("/invites/:code", get(invite_preview).post(join_invite))
-        .route("/servers/:serverId/me/permissions", get(my_permissions))
+        .route("/invites/{code}", get(invite_preview).post(join_invite))
+        .route("/servers/{serverId}/me/permissions", get(my_permissions))
 }
 
 async fn search(
@@ -178,7 +178,8 @@ async fn create_server(
     let _ = state
         .io()
         .to(format!("user:{}", user.user_id))
-        .join(format!("server:{}", srv.id));
+        .join(format!("server:{}", srv.id))
+        .await;
     Ok((StatusCode::CREATED, Json(json!(to_server(&srv)))))
 }
 
@@ -487,7 +488,8 @@ async fn update_server(
     let _ = state
         .io()
         .to(format!("server:{server_id}"))
-        .emit("server:updated", &dto);
+        .emit("server:updated", &dto)
+        .await;
     Ok(Json(json!(dto)))
 }
 
@@ -500,11 +502,13 @@ async fn delete_server(
     let _ = state
         .io()
         .to(format!("server:{server_id}"))
-        .emit("server:deleted", &json!({ "serverId": server_id }));
+        .emit("server:deleted", &json!({ "serverId": server_id }))
+        .await;
     let _ = state
         .io()
         .to(format!("server:{server_id}"))
-        .leave(format!("server:{server_id}"));
+        .leave(format!("server:{server_id}"))
+        .await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -518,11 +522,13 @@ async fn leave_server(
     let _ = state.io().to(format!("server:{server_id}")).emit(
         "member:left",
         &json!({ "serverId": server_id, "userId": user_id }),
-    );
+    )
+    .await;
     let _ = state
         .io()
         .to(format!("user:{user_id}"))
-        .leave(format!("server:{server_id}"));
+        .leave(format!("server:{server_id}"))
+        .await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -537,11 +543,13 @@ async fn leave_all_servers(
         let _ = state.io().to(format!("server:{server_id}")).emit(
             "member:left",
             &json!({ "serverId": server_id, "userId": user_id }),
-        );
+        )
+        .await;
         let _ = state
             .io()
             .to(format!("user:{user_id}"))
-            .leave(format!("server:{server_id}"));
+            .leave(format!("server:{server_id}"))
+            .await;
     }
 
     let kept = account::owned_server_names(&state, user_id).await?;
@@ -597,7 +605,8 @@ async fn create_channel(
     let _ = state
         .io()
         .to(format!("server:{server_id}"))
-        .emit("channel:created", &dto);
+        .emit("channel:created", &dto)
+        .await;
     Ok((StatusCode::CREATED, Json(json!(dto))))
 }
 
@@ -649,7 +658,8 @@ async fn reorder_channels(
     let _ = state.io().to(format!("server:{server_id}")).emit(
         "channels:reordered",
         &json!({ "serverId": server_id, "channels": dtos }),
-    );
+    )
+    .await;
     Ok(Json(json!(dtos)))
 }
 
@@ -705,7 +715,8 @@ async fn emit_member_joined(state: &AppState, server_id: &str, user_id: &str) ->
     let _ = state
         .io()
         .to(format!("user:{user_id}"))
-        .join(format!("server:{server_id}"));
+        .join(format!("server:{server_id}"))
+        .await;
     if let Some(detail) = server::get_server_detail(state, server_id).await? {
         if let Some(me) = detail.members.iter().find(|m| m.member.user_id == user_id) {
             let mut dto = to_server_member(&me.member, &me.user, me.role_ids.clone());
@@ -715,7 +726,8 @@ async fn emit_member_joined(state: &AppState, server_id: &str, user_id: &str) ->
             let _ = state.io().to(format!("server:{server_id}")).emit(
                 "member:joined",
                 &json!({ "serverId": server_id, "member": dto }),
-            );
+            )
+            .await;
         }
     }
     Ok(())

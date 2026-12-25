@@ -46,10 +46,10 @@ pub fn routes() -> Router<AppState> {
         )
         .route("/uploads/attachment/external", post(register_external))
         .route(
-            "/attachments/encrypted/:asset",
+            "/attachments/encrypted/{asset}",
             get(deliver_encrypted_attachment),
         )
-        .route("/attachments/sealed/:asset", get(deliver_sealed_attachment))
+        .route("/attachments/sealed/{asset}", get(deliver_sealed_attachment))
 }
 
 const IMMUTABLE_CACHE_CONTROL: &str = "private, max-age=31536000, immutable";

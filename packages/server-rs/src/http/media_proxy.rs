@@ -32,8 +32,8 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/media/sign", get(sign))
         .route("/media/proxy", get(proxy))
-        .route("/media/asset/:kind/:id", get(asset))
-        .route("/media/initial/:id", get(initial_avatar))
+        .route("/media/asset/{kind}/{id}", get(asset))
+        .route("/media/initial/{id}", get(initial_avatar))
 }
 
 #[derive(Debug, Serialize, Deserialize)]

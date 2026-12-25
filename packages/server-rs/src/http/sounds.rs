@@ -21,10 +21,10 @@ const ALLOWED_EXT: [&str; 6] = ["mp3", "ogg", "wav", "flac", "m4a", "aac"];
 
 pub fn routes() -> Router<AppState> {
     Router::new()
-        .route("/servers/:serverId/sounds", get(list).post(create))
+        .route("/servers/{serverId}/sounds", get(list).post(create))
         .route("/sounds", get(list_usable))
         .route(
-            "/servers/:serverId/sounds/:soundId",
+            "/servers/{serverId}/sounds/{soundId}",
             patch(update).delete(remove),
         )
         .layer(DefaultBodyLimit::max(MAX_SOUND_UPLOAD + 64 * 1024))

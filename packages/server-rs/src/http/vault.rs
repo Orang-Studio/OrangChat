@@ -15,8 +15,8 @@ const MAX_VAULT_FILES: i64 = 200;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/e2ee/storage-key", get(get_storage_key).post(add_envelopes))
-        .route("/me/vault/:name", get(get_vault).put(put_vault))
-        .route("/me/vault-files/:id", post(keep_file).delete(release_file))
+        .route("/me/vault/{name}", get(get_vault).put(put_vault))
+        .route("/me/vault-files/{id}", post(keep_file).delete(release_file))
 }
 
 async fn active_key(tx: &mut Transaction<'_, Postgres>, user_id: &str) -> AppResult<Option<String>> {

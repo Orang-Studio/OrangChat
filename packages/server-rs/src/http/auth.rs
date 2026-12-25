@@ -36,8 +36,8 @@ pub fn routes() -> Router<AppState> {
         .route("/login/email-2fa/resend", post(resend_email_2fa))
         .route("/2fa/approval/request", post(approval_request))
         .route("/2fa/approval/pending", get(approval_pending))
-        .route("/2fa/approval/:approvalId/status", get(approval_status))
-        .route("/2fa/approval/:approvalId/respond", post(approval_respond))
+        .route("/2fa/approval/{approvalId}/status", get(approval_status))
+        .route("/2fa/approval/{approvalId}/respond", post(approval_respond))
         .route("/oauth/providers", get(oauth_providers))
         .route("/oauth/desktop/start", post(oauth_desktop_start))
         .route("/oauth/desktop/poll", get(oauth_desktop_poll))
@@ -50,9 +50,9 @@ pub fn routes() -> Router<AppState> {
         .route("/refresh", post(refresh))
         .route("/logout", post(logout))
         .route("/me", get(get_me).patch(patch_me))
-        .route("/oauth/:provider", get(oauth_start))
+        .route("/oauth/{provider}", get(oauth_start))
         .route(
-            "/oauth/:provider/callback",
+            "/oauth/{provider}/callback",
             get(oauth_callback_get).post(oauth_callback_post),
         )
         .route("/qr/start", post(qr_start).layer(DefaultBodyLimit::max(4096)))
@@ -63,7 +63,7 @@ pub fn routes() -> Router<AppState> {
             "/sessions",
             get(list_sessions).delete(revoke_other_sessions),
         )
-        .route("/sessions/:jti", axum::routing::delete(revoke_session))
+        .route("/sessions/{jti}", axum::routing::delete(revoke_session))
         .route("/lockdown", post(set_lockdown))
 }
 
@@ -1562,7 +1562,7 @@ async fn patch_me(
     let rooms = user::get_profile_audience_rooms(&state, &user.user_id).await?;
     let public = to_user(&updated);
     for room in rooms {
-        let _ = state.io().to(room).emit("user:updated", &public);
+        let _ = state.io().to(room).emit("user:updated", &public).await;
     }
 
     Ok(Json(to_self_user(&updated)))
@@ -2368,7 +2368,8 @@ async fn approval_request(
                 "createdAt": created_at,
                 "expiresAt": expires_at,
             }),
-        );
+        )
+        .await;
     }
 
     let push_state = state.clone();
@@ -2569,7 +2570,8 @@ async fn approval_respond(
                 "approvalId": approval_id,
                 "status": record.status,
             }),
-        );
+        )
+        .await;
     }
 
     Ok(Json(json!({ "ok": true, "status": record.status })))

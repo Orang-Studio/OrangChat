@@ -16,10 +16,10 @@ pub fn routes() -> Router<AppState> {
         .route("/connections", get(list_mine))
         .route("/connections/providers", get(list_providers))
         .route("/connections/custom", post(add_custom))
-        .route("/connections/:provider/authorize", post(authorize))
-        .route("/connections/:provider/callback", get(callback))
-        .route("/connections/:id", delete(remove).patch(patch))
-        .route("/users/:userId/connections", get(list_for_user))
+        .route("/connections/{provider}/authorize", post(authorize))
+        .route("/connections/{provider}/callback", get(callback))
+        .route("/connections/{id}", delete(remove).patch(patch))
+        .route("/users/{userId}/connections", get(list_for_user))
 }
 
 async fn list_providers(State(state): State<AppState>, _user: AuthUser) -> Json<Value> {

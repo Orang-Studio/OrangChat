@@ -12,8 +12,8 @@ use crate::state::AppState;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/users/blocks", get(list_blocks))
-        .route("/users/:userId/profile", get(get_profile))
-        .route("/users/:userId/block", post(block_user).delete(unblock_user))
+        .route("/users/{userId}/profile", get(get_profile))
+        .route("/users/{userId}/block", post(block_user).delete(unblock_user))
 }
 
 async fn fetch_user(state: &AppState, user_id: &str) -> AppResult<UserRow> {
@@ -159,7 +159,8 @@ async fn block_user(
     let _ = state.io().to(format!("user:{}", user.user_id)).emit(
         "user:blocked",
         &json!({ "userId": user_id, "blocked": true }),
-    );
+    )
+    .await;
     Ok(Json(json!({ "user": to_user(&target) })))
 }
 
@@ -172,6 +173,7 @@ async fn unblock_user(
     let _ = state.io().to(format!("user:{}", user.user_id)).emit(
         "user:blocked",
         &json!({ "userId": user_id, "blocked": false }),
-    );
+    )
+    .await;
     Ok(Json(json!({ "ok": true })))
 }

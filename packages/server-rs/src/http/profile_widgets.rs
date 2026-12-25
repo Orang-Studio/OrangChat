@@ -22,7 +22,7 @@ pub fn routes() -> Router<AppState> {
         .route("/profile/name-fonts", get(name_fonts))
         .route("/profile/fields", post(push_fields))
         .route("/me/field-tokens", get(list_tokens).post(mint_token))
-        .route("/me/field-tokens/:tokenId", delete(revoke_token))
+        .route("/me/field-tokens/{tokenId}", delete(revoke_token))
 }
 
 async fn catalog(
@@ -168,7 +168,7 @@ async fn push_fields(
     let rooms = user::get_profile_audience_rooms(&state, &user_id).await?;
     let public = to_user(&updated);
     for room in rooms {
-        let _ = state.io().to(room).emit("user:updated", &public);
+        let _ = state.io().to(room).emit("user:updated", &public).await;
     }
 
     Ok(Json(json!({ "fields": merged })))

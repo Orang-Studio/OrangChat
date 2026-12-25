@@ -15,9 +15,9 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/friends", get(list_friends))
         .route("/friends/requests", get(list_requests).post(send_request))
-        .route("/friends/requests/:id/accept", post(accept_request))
-        .route("/friends/requests/:id", delete(delete_request))
-        .route("/friends/:userId", delete(remove_friend))
+        .route("/friends/requests/{id}/accept", post(accept_request))
+        .route("/friends/requests/{id}", delete(delete_request))
+        .route("/friends/{userId}", delete(remove_friend))
 }
 
 async fn fetch_user(state: &AppState, user_id: &str) -> AppResult<UserRow> {
@@ -139,7 +139,8 @@ async fn send_request(
         let _ = state
             .io()
             .to(format!("user:{}", outcome.target.id))
-            .emit("friend:accepted", &with_presence(&state, to_target).await);
+            .emit("friend:accepted", &with_presence(&state, to_target).await)
+            .await;
         let friend = with_presence(&state, to_friend(&outcome.row)).await;
         Ok((
             StatusCode::OK,
@@ -157,7 +158,8 @@ async fn send_request(
         let _ = state
             .io()
             .to(format!("user:{}", outcome.target.id))
-            .emit("friend:request", &incoming);
+            .emit("friend:request", &incoming)
+            .await;
         let request = to_friend_request(&outcome.row, "outgoing");
         Ok((
             StatusCode::CREATED,
@@ -178,7 +180,8 @@ async fn accept_request(
     let _ = state.io().to(format!("user:{requester_id}")).emit(
         "friend:accepted",
         &with_presence(&state, to_requester).await,
-    );
+    )
+    .await;
     let friend = with_presence(&state, to_friend(&row)).await;
     Ok(Json(json!(friend)))
 }
@@ -192,7 +195,8 @@ async fn delete_request(
     let _ = state
         .io()
         .to(format!("user:{other_id}"))
-        .emit("friend:request:removed", &json!({ "id": id }));
+        .emit("friend:request:removed", &json!({ "id": id }))
+        .await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -208,6 +212,7 @@ async fn remove_friend(
     let _ = state
         .io()
         .to(format!("user:{other_id}"))
-        .emit("friend:removed", &json!({ "userId": user.user_id }));
+        .emit("friend:removed", &json!({ "userId": user.user_id }))
+        .await;
     Ok(StatusCode::NO_CONTENT)
 }

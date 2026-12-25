@@ -13,8 +13,8 @@ use crate::state::AppState;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/dms", get(list_dms).post(create_dm))
-        .route("/dms/:channelId/participants", post(add_participants))
-        .route("/dms/:channelId", delete(leave_dm))
+        .route("/dms/{channelId}/participants", post(add_participants))
+        .route("/dms/{channelId}", delete(leave_dm))
 }
 
 async fn leave_dm(
@@ -32,11 +32,12 @@ async fn leave_dm(
                 .emit("dm:participantLeft", &json!({
                     "channelId": channel_id,
                     "userId": user.user_id,
-                }));
+                })).await;
             let _ = state
                 .io()
                 .to(format!("user:{}", user.user_id))
-                .leave(format!("channel:{channel_id}"));
+                .leave(format!("channel:{channel_id}"))
+                .await;
             Ok(Json(json!({ "status": "left" })))
         }
         dm::LeaveOutcome::Closed => Ok(Json(json!({ "status": "closed" }))),
@@ -144,12 +145,14 @@ async fn create_dm(
             let _ = state
                 .io()
                 .to(format!("user:{pid}"))
-                .join(format!("channel:{id}"));
+                .join(format!("channel:{id}"))
+                .await;
             if created {
                 let _ = state
                     .io()
                     .to(format!("user:{pid}"))
-                    .emit("dm:created", &conversation);
+                    .emit("dm:created", &conversation)
+                    .await;
             }
         }
     }
@@ -188,11 +191,13 @@ async fn add_participants(
         let _ = state
             .io()
             .to(format!("user:{uid}"))
-            .join(format!("channel:{channel_id}"));
+            .join(format!("channel:{channel_id}"))
+            .await;
         let _ = state
             .io()
             .to(format!("user:{uid}"))
-            .emit("dm:updated", &conversation);
+            .emit("dm:updated", &conversation)
+            .await;
     }
     Ok(Json(conversation))
 }

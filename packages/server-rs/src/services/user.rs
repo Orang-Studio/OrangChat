@@ -264,7 +264,7 @@ pub async fn broadcast_user_updated(state: &AppState, user_row: &UserRow) {
     };
     let public = crate::dto::to_user(user_row);
     for room in rooms {
-        let _ = io.to(room).emit("user:updated", &public);
+        let _ = io.to(room).emit("user:updated", &public).await;
     }
 }
 

@@ -209,7 +209,7 @@ async fn erase(state: &AppState, user_id: &str) -> AppResult<()> {
 
     let payload = serde_json::json!({ "userId": user_id, "deviceId": null });
     for room in rooms {
-        let _ = state.io().to(room).emit("e2ee:device:revoked", &payload);
+        let _ = state.io().to(room).emit("e2ee:device:revoked", &payload).await;
     }
 
     let channels: Vec<String> = sqlx::query_scalar(

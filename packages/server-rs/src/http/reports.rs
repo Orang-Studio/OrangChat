@@ -9,7 +9,7 @@ use crate::services::{rate_limit, report};
 use crate::state::AppState;
 
 pub fn routes() -> Router<AppState> {
-    Router::new().route("/messages/:messageId/report", post(report_message))
+    Router::new().route("/messages/{messageId}/report", post(report_message))
 }
 
 #[derive(Debug, Deserialize)]

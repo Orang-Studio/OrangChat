@@ -92,25 +92,27 @@ async fn insert(
     super::message::load_one(state, &id, actor_id).await
 }
 
-fn emit_new(state: &AppState, channel_id: &str, msg: &MessageDto) {
+async fn emit_new(state: &AppState, channel_id: &str, msg: &MessageDto) {
     let _ = state
         .io()
         .to(format!("channel:{channel_id}"))
-        .emit("message:new", msg);
+        .emit("message:new", msg)
+        .await;
 }
 
-fn emit_updated(state: &AppState, channel_id: &str, msg: &MessageDto) {
+async fn emit_updated(state: &AppState, channel_id: &str, msg: &MessageDto) {
     let _ = state
         .io()
         .to(format!("channel:{channel_id}"))
-        .emit("message:updated", msg);
+        .emit("message:updated", msg)
+        .await;
 }
 
 pub async fn announce(state: &AppState, channel_id: &str, actor_id: &str, notice: Notice) {
     let name = display_name(state, actor_id).await;
     let content = notice.sentence(&name);
     match insert(state, channel_id, actor_id, notice.kind(), &content, None).await {
-        Ok(msg) => emit_new(state, channel_id, &msg),
+        Ok(msg) => emit_new(state, channel_id, &msg).await,
         Err(error) => tracing::warn!(%error, kind = notice.kind(), "could not write system notice"),
     }
 }
@@ -166,7 +168,7 @@ pub async fn open_call(state: &AppState, channel_id: &str, card: &CallCard<'_>) 
     .await
     {
         Ok(msg) => {
-            emit_new(state, channel_id, &msg);
+            emit_new(state, channel_id, &msg).await;
             Some(msg.id)
         }
         Err(error) => {
@@ -198,7 +200,7 @@ pub async fn update_call(
         return;
     }
     match super::message::load_one(state, message_id, card.caller_id).await {
-        Ok(msg) => emit_updated(state, channel_id, &msg),
+        Ok(msg) => emit_updated(state, channel_id, &msg).await,
         Err(error) => tracing::warn!(%error, "could not reload call card"),
     }
 }

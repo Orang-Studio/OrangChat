@@ -15,39 +15,40 @@ use crate::state::AppState;
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route(
-            "/servers/:serverId/roles",
+            "/servers/{serverId}/roles",
             post(create_role).patch(reorder_roles),
         )
         .route(
-            "/servers/:serverId/roles/:roleId",
+            "/servers/{serverId}/roles/{roleId}",
             patch(update_role).delete(delete_role),
         )
         .route(
-            "/servers/:serverId/members/:userId/roles/:roleId",
+            "/servers/{serverId}/members/{userId}/roles/{roleId}",
             axum::routing::put(assign_role).delete(unassign_role),
         )
         .route(
-            "/servers/:serverId/members/:userId/nickname",
+            "/servers/{serverId}/members/{userId}/nickname",
             patch(set_nickname),
         )
         .route(
-            "/servers/:serverId/members/:userId/timeout",
+            "/servers/{serverId}/members/{userId}/timeout",
             patch(set_timeout),
         )
-        .route("/servers/:serverId/members/:userId", delete(kick_member))
+        .route("/servers/{serverId}/members/{userId}", delete(kick_member))
         .route(
-            "/servers/:serverId/bans/:userId",
+            "/servers/{serverId}/bans/{userId}",
             post(ban_member).delete(unban_member),
         )
-        .route("/servers/:serverId/bans", axum::routing::get(list_bans))
+        .route("/servers/{serverId}/bans", axum::routing::get(list_bans))
 }
 
-fn emit_member_updated(state: &AppState, server_id: &str, member: &MemberDetail) {
+async fn emit_member_updated(state: &AppState, server_id: &str, member: &MemberDetail) {
     let dto = to_server_member(&member.member, &member.user, member.role_ids.clone());
     let _ = state.io().to(format!("server:{server_id}")).emit(
         "member:updated",
         &json!({ "serverId": server_id, "member": dto }),
-    );
+    )
+    .await;
 }
 
 async fn create_role(
@@ -116,7 +117,8 @@ async fn create_role(
     let _ = state
         .io()
         .to(format!("server:{server_id}"))
-        .emit("role:created", &dto);
+        .emit("role:created", &dto)
+        .await;
     Ok((StatusCode::CREATED, Json(json!(dto))))
 }
 
@@ -202,7 +204,8 @@ async fn update_role(
     let _ = state
         .io()
         .to(format!("server:{server_id}"))
-        .emit("role:updated", &dto);
+        .emit("role:updated", &dto)
+        .await;
     Ok(Json(json!(dto)))
 }
 
@@ -247,7 +250,8 @@ async fn reorder_roles(
     let _ = state.io().to(format!("server:{server_id}")).emit(
         "roles:reordered",
         &json!({ "serverId": server_id, "roles": dtos }),
-    );
+    )
+    .await;
     Ok(Json(json!(dtos)))
 }
 
@@ -274,7 +278,8 @@ async fn delete_role(
     let _ = state.io().to(format!("server:{server_id}")).emit(
         "role:deleted",
         &json!({ "serverId": server_id, "roleId": role_id }),
-    );
+    )
+    .await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -299,7 +304,7 @@ async fn assign_role(
         },
     )
     .await;
-    emit_member_updated(&state, &server_id, &member);
+    emit_member_updated(&state, &server_id, &member).await;
     Ok(Json(json!(to_server_member(
         &member.member,
         &member.user,
@@ -328,7 +333,7 @@ async fn unassign_role(
         },
     )
     .await;
-    emit_member_updated(&state, &server_id, &member);
+    emit_member_updated(&state, &server_id, &member).await;
     Ok(Json(json!(to_server_member(
         &member.member,
         &member.user,
@@ -374,7 +379,7 @@ async fn set_nickname(
     let member = role::set_nickname(&state, &server_id, &target_id, nickname)
         .await?
         .ok_or_else(|| AppError::NotFound("Member not found".into()))?;
-    emit_member_updated(&state, &server_id, &member);
+    emit_member_updated(&state, &server_id, &member).await;
     Ok(Json(json!(to_server_member(
         &member.member,
         &member.user,
@@ -424,7 +429,7 @@ async fn set_timeout(
         },
     )
     .await;
-    emit_member_updated(&state, &server_id, &member);
+    emit_member_updated(&state, &server_id, &member).await;
     Ok(Json(json!(to_server_member(
         &member.member,
         &member.user,
@@ -460,11 +465,13 @@ async fn kick_member(
     let _ = state.io().to(format!("server:{server_id}")).emit(
         "member:left",
         &json!({ "serverId": server_id, "userId": target_id }),
-    );
+    )
+    .await;
     let _ = state
         .io()
         .to(format!("user:{target_id}"))
-        .leave(format!("server:{server_id}"));
+        .leave(format!("server:{server_id}"))
+        .await;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -508,11 +515,13 @@ async fn ban_member(
     let _ = state.io().to(format!("server:{server_id}")).emit(
         "member:left",
         &json!({ "serverId": server_id, "userId": target_id }),
-    );
+    )
+    .await;
     let _ = state
         .io()
         .to(format!("user:{target_id}"))
-        .leave(format!("server:{server_id}"));
+        .leave(format!("server:{server_id}"))
+        .await;
     Ok(StatusCode::NO_CONTENT)
 }
 

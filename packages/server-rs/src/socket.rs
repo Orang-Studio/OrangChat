@@ -174,7 +174,7 @@ async fn emit_voice_state(
         Some(sid) => vec![format!("server:{sid}"), format!("channel:{channel_id}")],
         None => vec![format!("channel:{channel_id}")],
     };
-    let _ = io.to(rooms).emit("voice:state", payload);
+    let _ = io.to(rooms).emit("voice:state", payload).await;
 }
 
 async fn emit_voice_devices(io: &SocketIo, state: &AppState, user_id: &str) {
@@ -183,7 +183,8 @@ async fn emit_voice_devices(io: &SocketIo, state: &AppState, user_id: &str) {
         .unwrap_or_default();
     let _ = io
         .to(format!("user:{user_id}"))
-        .emit("voice:devices", &devices);
+        .emit("voice:devices", &devices)
+        .await;
 }
 
 async fn emit_to_conversation<T: Serialize + ?Sized>(
@@ -198,7 +199,7 @@ async fn emit_to_conversation<T: Serialize + ?Sized>(
         return;
     };
     for member in members {
-        let _ = io.to(format!("user:{member}")).emit(event, payload);
+        let _ = io.to(format!("user:{member}")).emit(event, payload).await;
     }
 }
 
@@ -288,7 +289,8 @@ pub(crate) async fn broadcast_presence(
             devices,
             activities,
         },
-    );
+    )
+    .await;
 }
 
 pub async fn deliver_message(
@@ -305,16 +307,17 @@ pub async fn deliver_message(
     let _ = read_state::mark_read(state, author_id, &channel_id).await;
     let _ = io
         .to(format!("user:{author_id}"))
-        .emit("read:state", &json!({ "channelId": channel_id }));
+        .emit("read:state", &json!({ "channelId": channel_id }))
+        .await;
     spawn_read_dismiss(state, author_id, &channel_id);
 
     let room = format!("channel:{channel_id}");
     match from {
         Some(sender) => {
-            let _ = sender.broadcast().within(room).emit("message:new", msg);
+            let _ = sender.broadcast().within(room).emit("message:new", msg).await;
         }
         None => {
-            let _ = io.to(room).emit("message:new", msg);
+            let _ = io.to(room).emit("message:new", msg).await;
         }
     }
 
@@ -336,10 +339,11 @@ pub async fn deliver_message(
     if let Some(server_id) = &channel.server_id {
         let _ = io
             .to(format!("server:{server_id}"))
-            .emit("unread:activity", &payload);
+            .emit("unread:activity", &payload)
+            .await;
     } else if let Ok(members) = read_state::channel_member_ids(state, channel).await {
         for m in &members {
-            let _ = io.to(format!("user:{m}")).emit("unread:activity", &payload);
+            let _ = io.to(format!("user:{m}")).emit("unread:activity", &payload).await;
         }
     }
 
@@ -359,7 +363,8 @@ pub async fn deliver_message(
         let _ = read_state::mark_read(state, viewer, &channel_id).await;
         let _ = io
             .to(format!("user:{viewer}"))
-            .emit("read:state", &json!({ "channelId": channel_id }));
+            .emit("read:state", &json!({ "channelId": channel_id }))
+            .await;
         spawn_read_dismiss(state, viewer, &channel_id);
     }
     let push_targets: Vec<String> = push_targets
@@ -516,6 +521,10 @@ async fn handle_connect(s: SocketRef, io: SocketIo, state: AppState) {
             async move {
                 let sid = s.id.to_string();
                 let _ = voice::remove_device(&state, &uid, &sid).await;
+                let on_call = call::active_call_of(&state, &uid).await.ok().flatten();
+                let was_talking = on_call
+                    .as_ref()
+                    .is_some_and(|c| s.rooms().iter().any(|r| r.strip_prefix("voice:") == Some(c)));
                 for room in s.rooms() {
                     let room = room.to_string();
                     if let Some(cid) = room.strip_prefix("voice:") {
@@ -531,15 +540,21 @@ async fn handle_connect(s: SocketRef, io: SocketIo, state: AppState) {
                 }
                 emit_voice_devices(&io, &state, &uid).await;
                 if let Ok(last_socket) = presence::remove_socket(&state, &uid, &socket_id).await {
-                    if last_socket {
-                        if let Ok(Some(channel_id)) = call::active_call_of(&state, &uid).await {
+                    if last_socket || was_talking {
+                        if let Some(channel_id) = on_call {
                             let (io, state, uid) = (io.clone(), state.clone(), uid.clone());
                             tokio::spawn(async move {
                                 tokio::time::sleep(call::RECONNECT_GRACE).await;
-                                let back = presence::get_devices(&state, &uid)
-                                    .await
-                                    .map(|d| !d.is_empty())
-                                    .unwrap_or(false);
+                                let devices =
+                                    presence::get_devices(&state, &uid).await.unwrap_or_default();
+                                // desktop does not join the voice room again after a reconnect
+                                let back = if was_talking && !devices.iter().any(|d| d == "desktop") {
+                                    voice::has_other_device_in(&state, &uid, &channel_id, "")
+                                        .await
+                                        .unwrap_or(true)
+                                } else {
+                                    !devices.is_empty()
+                                };
                                 let same_call = call::active_call_of(&state, &uid)
                                     .await
                                     .ok()
@@ -550,6 +565,8 @@ async fn handle_connect(s: SocketRef, io: SocketIo, state: AppState) {
                                 }
                             });
                         }
+                    }
+                    if last_socket {
                         broadcast_presence(&io, &state, &uid, "offline").await;
                     } else {
                         if device == "desktop" {
@@ -756,7 +773,8 @@ fn register_handlers(
                         Ok(msg) => {
                             let _ = io
                                 .to(format!("channel:{}", p.channel_id))
-                                .emit("message:updated", &msg);
+                                .emit("message:updated", &msg)
+                                .await;
                             ack_ok(ack, &msg);
                         }
                         Err(e) => ack_err(ack, e.public_message()),
@@ -803,7 +821,8 @@ fn register_handlers(
                             let _ = io.to(format!("channel:{}", p.channel_id)).emit(
                                 "message:deleted",
                                 &json!({ "channelId": p.channel_id, "messageId": p.message_id }),
-                            );
+                            )
+                            .await;
                             ack_void(ack);
                         }
                         Err(e) => ack_err(ack, e.public_message()),
@@ -847,7 +866,8 @@ fn register_handlers(
                         let _ = s.to(format!("channel:{channel_id}")).emit(
                             "typing",
                             &json!({ "channelId": channel_id, "userId": uid, "text": text }),
-                        );
+                        )
+                        .await;
                     }
                 }
             },
@@ -892,7 +912,8 @@ fn register_handlers(
                             "channelId": p.channel_id, "messageId": p.message_id,
                             "emoji": p.emoji, "userId": uid, "added": true
                         }),
-                    );
+                    )
+                    .await;
                 }
             }
         });
@@ -932,7 +953,8 @@ fn register_handlers(
                             "channelId": p.channel_id, "messageId": p.message_id,
                             "emoji": p.emoji, "userId": uid, "added": false
                         }),
-                    );
+                    )
+                    .await;
                 }
             }
         });
@@ -1310,7 +1332,8 @@ fn register_handlers(
                             };
                             let _ = io
                                 .to(format!("voice:{}", p.channel_id))
-                                .emit("soundboard:played", &payload);
+                                .emit("soundboard:played", &payload)
+                                .await;
                             ack_void(ack);
                         }
                         Err(e) => ack_err(ack, e.public_message()),
@@ -1391,7 +1414,8 @@ fn register_handlers(
                         for target in &outcome.call.ringing {
                             let _ = io
                                 .to(format!("user:{target}"))
-                                .emit("dm:call:ringing", &payload);
+                                .emit("dm:call:ringing", &payload)
+                                .await;
                         }
                         let push_state = state.clone();
                         let push_channel = payload.channel_id.clone();
@@ -1435,7 +1459,8 @@ fn register_handlers(
                                 reason: "busy",
                                 call_over: false,
                             },
-                        );
+                        )
+                        .await;
                     }
                     ack_ok(ack, &payload);
                 }
@@ -1514,7 +1539,8 @@ fn register_handlers(
                     let _ = io
                         .to(format!("user:{uid}"))
                         .except(sid)
-                        .emit("e2ee:transfer:signal", &payload);
+                        .emit("e2ee:transfer:signal", &payload)
+                        .await;
                 }
             },
         );
