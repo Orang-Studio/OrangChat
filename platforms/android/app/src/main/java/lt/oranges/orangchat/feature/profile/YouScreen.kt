@@ -80,7 +80,9 @@ import lt.oranges.orangchat.ui.components.ProfileBadges
 import lt.oranges.orangchat.ui.components.StatusIcon
 import lt.oranges.orangchat.ui.components.Text
 import lt.oranges.orangchat.ui.theme.OrangRadius
+import lt.oranges.orangchat.ui.theme.LightBarIcons
 import lt.oranges.orangchat.ui.theme.OrangTheme
+import lt.oranges.orangchat.ui.theme.windowBackdrop
 import lt.oranges.orangchat.ui.theme.UserNameText
 import lt.oranges.orangchat.util.absoluteUrl
 
@@ -172,10 +174,11 @@ fun YouScreen(
 
     BackHandler(onBack = onDismiss)
 
+    LightBarIcons()
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.68f))
+            .windowBackdrop(Color.Black.copy(alpha = 0.68f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

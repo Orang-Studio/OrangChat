@@ -34,7 +34,6 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
@@ -122,7 +121,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.canhub.cropper.CropImageContract
 import com.canhub.cropper.CropImageContractOptions
 import com.canhub.cropper.CropImageOptions
 import com.canhub.cropper.CropImageView
@@ -154,6 +152,7 @@ import kotlinx.coroutines.withContext
 import lt.oranges.orangchat.LocalizedActivity
 import lt.oranges.orangchat.R
 import lt.oranges.orangchat.feature.settings.ThemeViewModel
+import lt.oranges.orangchat.ui.components.CropContract
 import lt.oranges.orangchat.ui.components.ConfirmDialog
 import lt.oranges.orangchat.ui.components.Text
 import lt.oranges.orangchat.ui.theme.OrangChatTheme
@@ -194,7 +193,6 @@ class EditImageContract : ActivityResultContract<Uri, Uri?>() {
 class ImageEditorActivity : LocalizedActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         val source = intent.data
         if (source == null) {
             finish()
@@ -1116,7 +1114,7 @@ private fun ImageEditorScreen(source: Uri, onCancel: () -> Unit, onDone: (Uri) -
     val stickerPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let(state::addSticker)
     }
-    val cropper = rememberLauncherForActivityResult(CropImageContract()) { result ->
+    val cropper = rememberLauncherForActivityResult(CropContract()) { result ->
         state.finishCrop(result.uriContent.takeIf { result.isSuccessful })
     }
     val launchCrop: () -> Unit = {

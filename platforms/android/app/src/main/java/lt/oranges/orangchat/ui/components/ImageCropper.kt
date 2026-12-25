@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.toArgb
-import com.canhub.cropper.CropImageContract
 import com.canhub.cropper.CropImageContractOptions
 import com.canhub.cropper.CropImageOptions
 import com.canhub.cropper.CropImageView
@@ -19,7 +18,7 @@ fun rememberCropImageLauncher(
     onCropped: (Uri) -> Unit,
 ): (Uri) -> Unit {
     val colors = OrangTheme.colors
-    val launcher = rememberLauncherForActivityResult(CropImageContract()) { result ->
+    val launcher = rememberLauncherForActivityResult(CropContract()) { result ->
         if (result.isSuccessful) {
             result.uriContent?.let(onCropped)
         }

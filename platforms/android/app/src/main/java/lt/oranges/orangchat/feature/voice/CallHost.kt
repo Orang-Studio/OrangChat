@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +21,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import lt.oranges.orangchat.data.model.User
+import lt.oranges.orangchat.ui.theme.LightBarIcons
+import lt.oranges.orangchat.ui.theme.LocalOrangColors
+import lt.oranges.orangchat.ui.theme.ObsidianOrangColors
 import javax.inject.Inject
 
 @HiltViewModel
@@ -110,12 +114,15 @@ fun CallHost(modifier: Modifier = Modifier) {
     )
 
     incoming?.let { call ->
-        IncomingCallOverlay(
-            call = call,
-            onAccept = { video -> requestAndAccept(video) },
-            onDecline = { vm.decline() },
-            modifier = modifier,
-        )
+        LightBarIcons()
+        CompositionLocalProvider(LocalOrangColors provides ObsidianOrangColors) {
+            IncomingCallOverlay(
+                call = call,
+                onAccept = { video -> requestAndAccept(video) },
+                onDecline = { vm.decline() },
+                modifier = modifier,
+            )
+        }
     }
 
     val banner = error ?: notice?.message

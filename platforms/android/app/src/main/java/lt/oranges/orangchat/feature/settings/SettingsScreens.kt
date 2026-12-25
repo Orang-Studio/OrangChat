@@ -74,9 +74,10 @@ import lt.oranges.orangchat.util.AppStrings
 import lt.oranges.orangchat.util.absoluteUrl
 import lt.oranges.orangchat.util.formatFullTime
 import lt.oranges.orangchat.ui.theme.OrangTheme
+import lt.oranges.orangchat.ui.theme.windowBackdrop
 
 private fun screenModifier(c: lt.oranges.orangchat.ui.theme.OrangColors) =
-    Modifier.fillMaxSize().background(c.surface0)
+    Modifier.fillMaxSize().windowBackdrop(c.surface0)
 
 @Composable
 fun PrivacyScreen(self: SelfUser, onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {

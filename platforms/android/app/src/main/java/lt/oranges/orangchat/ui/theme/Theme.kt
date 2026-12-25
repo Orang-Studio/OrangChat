@@ -1,17 +1,20 @@
 package lt.oranges.orangchat.ui.theme
 
-import android.app.Activity
+import android.content.res.Configuration
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
 
 enum class ThemePreference { SYSTEM, DARK, LIGHT }
 
@@ -220,20 +223,31 @@ fun OrangChatTheme(
 
     val view = LocalView.current
     if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as? Activity)?.window ?: return@SideEffect
-            @Suppress("DEPRECATION")
-            window.statusBarColor = colors.surface0.toArgb()
-            @Suppress("DEPRECATION")
-            window.navigationBarColor = colors.surface0.toArgb()
-            WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = !colors.isDark
-                isAppearanceLightNavigationBars = !colors.isDark
+        DisposableEffect(view, colors.isDark) {
+            val transparent = android.graphics.Color.TRANSPARENT
+            val bars = if (colors.isDark) {
+                SystemBarStyle.dark(transparent)
+            } else {
+                SystemBarStyle.light(transparent, transparent)
             }
+            (view.context as? ComponentActivity)?.enableEdgeToEdge(bars, bars)
+            onDispose { }
         }
     }
 
-    CompositionLocalProvider(LocalOrangColors provides colors) {
+    // sheets pick their bar icons from this and not from the app theme
+    val system = LocalConfiguration.current
+    val configuration = remember(system, colors.isDark) {
+        val night = if (colors.isDark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+        Configuration(system).apply {
+            uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+        }
+    }
+
+    CompositionLocalProvider(
+        LocalOrangColors provides colors,
+        LocalConfiguration provides configuration,
+    ) {
         MaterialTheme(
             colorScheme = colors.toMaterialScheme(),
             typography = OrangTypography,

@@ -1,15 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.OrangChat" parent="android:Theme.Material.NoActionBar">
-        <item name="android:statusBarColor">#08090c</item>
-        <item name="android:navigationBarColor">#08090c</item>
         <item name="android:windowBackground">#0e0f13</item>
     </style>
 
     <style name="Theme.OrangChat.MediaPreview" parent="Theme.OrangChat">
         <item name="android:windowBackground">#000000</item>
-        <item name="android:statusBarColor">#000000</item>
-        <item name="android:navigationBarColor">#000000</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
 
@@ -18,9 +14,5 @@
         <item name="colorPrimaryDark">#08090c</item>
         <item name="colorAccent">#ff6a1a</item>
         <item name="android:windowBackground">#0e0f13</item>
-        <item name="android:statusBarColor">#08090c</item>
-        <item name="android:navigationBarColor">#08090c</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 </resources>

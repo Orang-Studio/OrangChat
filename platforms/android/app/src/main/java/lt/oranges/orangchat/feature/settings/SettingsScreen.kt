@@ -65,6 +65,7 @@ import lt.oranges.orangchat.ui.components.ImageField
 import lt.oranges.orangchat.ui.components.OrangButton
 import lt.oranges.orangchat.ui.components.Text
 import lt.oranges.orangchat.ui.theme.OrangTheme
+import lt.oranges.orangchat.ui.theme.windowBackdrop
 import lt.oranges.orangchat.ui.theme.ThemePreference
 import lt.oranges.orangchat.ui.theme.ThemePreset
 import lt.oranges.orangchat.util.AppStrings
@@ -186,7 +187,7 @@ private fun SettingsRoot(
     val c = OrangTheme.colors
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    Column(modifier = modifier.fillMaxSize().background(c.surface0)) {
+    Column(modifier = modifier.fillMaxSize().windowBackdrop(c.surface0)) {
         SettingsTopBar(
             title = AppStrings.get(context, R.string.catalog_settings_c7f73bb5),
             subtitle = "@${self.username}",
@@ -322,7 +323,7 @@ private fun ProfilePage(
 ) {
     val c = OrangTheme.colors
     val context = LocalContext.current
-    Column(modifier = modifier.fillMaxSize().background(c.surface0)) {
+    Column(modifier = modifier.fillMaxSize().windowBackdrop(c.surface0)) {
         SettingsTopBar(AppStrings.get(context, R.string.catalog_profile_ff4fc027), onBack)
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
@@ -353,7 +354,7 @@ private fun AppearancePage(
         ActivityResultContracts.PickVisualMedia(),
     ) { uri -> uri?.let(vm::uploadAppIcon) }
 
-    Column(modifier = modifier.fillMaxSize().background(c.surface0)) {
+    Column(modifier = modifier.fillMaxSize().windowBackdrop(c.surface0)) {
         SettingsTopBar(
             title = AppStrings.get(context, R.string.catalog_appearance_41def7a0),
             subtitle = themePreset.displayName,
@@ -582,7 +583,7 @@ private fun DeveloperPage(
         }.trimEnd()
     }
 
-    Column(modifier = modifier.fillMaxSize().background(c.surface0)) {
+    Column(modifier = modifier.fillMaxSize().windowBackdrop(c.surface0)) {
         SettingsTopBar(
             title = "Developer Tools",
             subtitle = "DIAGNOSTICS",
@@ -730,7 +731,7 @@ private fun DevInfoRow(label: String, value: String, last: Boolean = false) {
 private fun RingtonePage(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val c = OrangTheme.colors
-    Column(modifier = modifier.fillMaxSize().background(c.surface0)) {
+    Column(modifier = modifier.fillMaxSize().windowBackdrop(c.surface0)) {
         SettingsTopBar(AppStrings.get(context, R.string.catalog_call_ringtone_0618e939), onBack)
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),

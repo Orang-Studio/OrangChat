@@ -124,13 +124,17 @@
             android:documentLaunchMode="always"
             android:exported="false"
             android:resizeableActivity="true"
-            android:theme="@style/Theme.OrangChat" />
+            android:theme="@style/Theme.OrangChat"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.components.CropActivity"
+            android:exported="false"
+            android:theme="@style/Theme.OrangChat.Cropper" />
 
         <activity
             android:name="com.canhub.cropper.CropImageActivity"
-            android:exported="false"
-            android:theme="@style/Theme.OrangChat.Cropper"
-            tools:replace="android:exported" />
+            tools:node="remove" />
 
         <service
             android:name=".notifications.FcmService"

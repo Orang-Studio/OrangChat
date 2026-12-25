@@ -69,6 +69,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import lt.oranges.orangchat.R
 import lt.oranges.orangchat.ui.components.Text
+import lt.oranges.orangchat.ui.theme.LightBarIcons
+import lt.oranges.orangchat.ui.theme.windowBackdrop
 import lt.oranges.orangchat.util.AppStrings
 
 private object AuthPalette {
@@ -100,10 +102,11 @@ fun AuthScreens(viewModel: AuthViewModel = hiltViewModel()) {
     val oauthProvidersLoading by viewModel.oauthProvidersLoading.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
+    LightBarIcons()
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AuthPalette.bgCanvas)
+            .windowBackdrop(AuthPalette.bgCanvas)
             .systemBarsPadding()
             .imePadding()
             .padding(horizontal = 24.dp, vertical = 28.dp),

@@ -92,6 +92,7 @@ import lt.oranges.orangchat.ui.components.OrangTextField
 import lt.oranges.orangchat.ui.components.OrangUnderlineTabs
 import lt.oranges.orangchat.ui.components.Text
 import lt.oranges.orangchat.ui.theme.OrangTheme
+import lt.oranges.orangchat.ui.theme.windowBackdrop
 import lt.oranges.orangchat.util.AppStrings
 import lt.oranges.orangchat.util.InviteLink
 import lt.oranges.orangchat.util.absoluteUrl
@@ -232,7 +233,7 @@ fun ServerSettingsScreen(
         }
     }
 
-    Column(modifier = modifier.fillMaxSize().background(c.surface0)) {
+    Column(modifier = modifier.fillMaxSize().windowBackdrop(c.surface0)) {
         Column(modifier = Modifier.fillMaxWidth().background(c.surface0)) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),

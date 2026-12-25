@@ -50,6 +50,7 @@ import lt.oranges.orangchat.ui.components.OrangDropdownMenu
 import lt.oranges.orangchat.ui.theme.OrangRadius
 import lt.oranges.orangchat.ui.theme.OrangTheme
 import lt.oranges.orangchat.ui.theme.UserNameText
+import lt.oranges.orangchat.ui.theme.windowBackdrop
 
 @Composable
 fun IncomingCallOverlay(
@@ -65,7 +66,7 @@ fun IncomingCallOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.85f)),
+            .windowBackdrop(Color.Black.copy(alpha = 0.85f)),
         contentAlignment = Alignment.Center,
     ) {
         Column(

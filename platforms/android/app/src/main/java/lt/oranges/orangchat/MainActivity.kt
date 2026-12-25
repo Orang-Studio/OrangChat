@@ -7,7 +7,6 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Rational
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -81,7 +80,6 @@ class MainActivity : LocalizedActivity() {
         captureQrLogin(intent)
         captureOAuth(intent)
         captureSharedContent(intent)
-        enableEdgeToEdge()
         setContent {
             val themeVm: ThemeViewModel = hiltViewModel()
             val settingsVm: SettingsViewModel = hiltViewModel()

@@ -40,6 +40,7 @@ import lt.oranges.orangchat.feature.profile.ProfileViewModel
 import lt.oranges.orangchat.ui.components.OrangTextField
 import lt.oranges.orangchat.ui.components.Text
 import lt.oranges.orangchat.ui.theme.OrangTheme
+import lt.oranges.orangchat.ui.theme.windowBackdrop
 import lt.oranges.orangchat.util.AppStrings
 
 @Composable
@@ -65,7 +66,7 @@ fun ProfileThemesScreen(
         }
     }
 
-    Column(modifier = modifier.fillMaxSize().background(c.surface0)) {
+    Column(modifier = modifier.fillMaxSize().windowBackdrop(c.surface0)) {
         SettingsTopBar(AppStrings.get(context, R.string.catalog_profile_themes_3d7fccd2), onBack)
 
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
