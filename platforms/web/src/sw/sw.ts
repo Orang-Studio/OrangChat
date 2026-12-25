@@ -246,7 +246,8 @@ async function isConversationOnScreen(href: string | undefined): Promise<boolean
   if (!href) return false;
   const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   return windows.some((client) => {
-    if (!(client as WindowClient).focused) return false;
+    const windowClient = client as WindowClient;
+    if (windowClient.visibilityState !== 'visible' && !windowClient.focused) return false;
     try {
       return new URL(client.url).pathname === new URL(href, self.location.origin).pathname;
     } catch {

@@ -37,9 +37,9 @@ export function CallCard({ message, notice, channel, selfId, profiles }: CallCar
   const CallIcon = notice.missed ? PhoneMissed : notice.video ? Video : Phone;
 
   const title = live
-    ? onCall.length > 1
+    ? onCall.length > 1 || notice.ringing.length === 0
       ? 'Ongoing call'
-      : `${caller} is calling`
+      : `${caller} ${caller === 'You' ? 'are' : 'is'} calling`
     : notice.missed
       ? notice.callerId === selfId
         ? 'No answer'
@@ -48,7 +48,7 @@ export function CallCard({ message, notice, channel, selfId, profiles }: CallCar
 
   const detail = live
     ?
-      onCall.length > 1
+      onCall.length > 1 || notice.ringing.length === 0
       ? notice.ringing.length > 0
         ? `${onCall.length} on the call · ringing ${notice.ringing.length}`
         : `${onCall.length} on the call`

@@ -45,8 +45,8 @@ interface MessageListProps {
 }
 
 const JUMP_MAX_PAGES = 12;
-
-const JUMP_VIEWPORT_FRACTION = 0.28;
+const JUMP_TIMEOUT_MS = 20_000;
+const JUMP_SETTLE_MS = 1000;
 
 const ESTIMATED_BAND_PX = 140;
 const OVERSCAN = 6;
@@ -146,6 +146,7 @@ export function MessageList({
   const enteredWatermarkRef = useRef(readWatermark ?? null);
 
   const pinnedRef = useRef(true);
+  const jumpingRef = useRef(0);
   const lastBottomAtRef = useRef(Date.now());
   const touchY = useRef<number | null>(null);
   const LEAVE_GRACE_MS = 250;
@@ -155,7 +156,7 @@ export function MessageList({
     if (!el) return;
     const bottom = el.scrollTop + el.clientHeight >= el.scrollHeight - BOTTOM_THRESHOLD_PX;
     if (bottom) {
-      pinnedRef.current = true;
+      if (jumpingRef.current === 0) pinnedRef.current = true;
       lastBottomAtRef.current = Date.now();
     } else if (Date.now() - lastBottomAtRef.current > LEAVE_GRACE_MS) {
       pinnedRef.current = false;
@@ -289,45 +290,68 @@ export function MessageList({
   const jumpTo = useCallback(
     async (messageId: string) => {
       setMissingJump(false);
-      for (let page = 0; page <= JUMP_MAX_PAGES; page++) {
-        const index = bandIndexRef.current.get(messageId);
-        if (index !== undefined) {
-          const el = scroller.current;
-          if (!el) return;
-          setFlashId(messageId);
-          clearTimeout(flashTimer.current);
-          flashTimer.current = setTimeout(() => setFlashId(null), 2000);
-          const offsetOf = (target: HTMLElement) =>
-            target.getBoundingClientRect().top -
-            el.getBoundingClientRect().top -
-            el.clientHeight * JUMP_VIEWPORT_FRACTION;
-          const onScreen = el.querySelector<HTMLElement>(
-            `[data-message-id="${CSS.escape(messageId)}"]`,
-          );
-          if (onScreen) {
-            el.scrollTo({ top: el.scrollTop + offsetOf(onScreen), behavior: 'smooth' });
-            return;
+      jumpingRef.current++;
+      try {
+        const deadline = Date.now() + JUMP_TIMEOUT_MS;
+        let pages = 0;
+        let index = bandIndexRef.current.get(messageId);
+        while (index === undefined && latest.current.hasOlder && Date.now() < deadline) {
+          if (!latest.current.isLoadingOlder) {
+            if (pages === JUMP_MAX_PAGES) break;
+            pages++;
+            latest.current.onLoadOlder();
           }
-          for (let attempt = 0; attempt < 8; attempt++) {
-            virtualizer.scrollToIndex(index, { align: 'start' });
-            await new Promise(requestAnimationFrame);
-            const target = el.querySelector<HTMLElement>(
-              `[data-message-id="${CSS.escape(messageId)}"]`,
-            );
-            if (!target) continue;
-            const off = offsetOf(target);
-            if (Math.abs(off) < 2) return;
-            el.scrollTop += off;
-            await new Promise(requestAnimationFrame);
-          }
+          await new Promise((resolve) => setTimeout(resolve, 250));
+          index = bandIndexRef.current.get(messageId);
+        }
+        if (index === undefined) {
+          setMissingJump(true);
+          setTimeout(() => setMissingJump(false), 4000);
           return;
         }
-        if (!latest.current.hasOlder) break;
-        if (!latest.current.isLoadingOlder) latest.current.onLoadOlder();
-        await new Promise((resolve) => setTimeout(resolve, 250));
+
+        const el = scroller.current;
+        if (!el) return;
+        setFlashId(messageId);
+        clearTimeout(flashTimer.current);
+        flashTimer.current = setTimeout(() => setFlashId(null), 2000);
+        const find = () =>
+          el.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(messageId)}"]`);
+        const offsetOf = (target: HTMLElement) => {
+          const rect = target.getBoundingClientRect();
+          return rect.top - el.getBoundingClientRect().top - (el.clientHeight - rect.height) / 2;
+        };
+
+        const onScreen = find();
+        if (onScreen) {
+          const settled = new Promise<void>((resolve) => {
+            const done = () => {
+              clearTimeout(timer);
+              el.removeEventListener('scrollend', done);
+              resolve();
+            };
+            const timer = setTimeout(done, JUMP_SETTLE_MS);
+            el.addEventListener('scrollend', done);
+          });
+          el.scrollTo({ top: el.scrollTop + offsetOf(onScreen), behavior: 'smooth' });
+          await settled;
+          return;
+        }
+        for (let attempt = 0; attempt < 8; attempt++) {
+          const target = find();
+          if (!target) {
+            virtualizer.scrollToIndex(index, { align: 'center' });
+            await new Promise(requestAnimationFrame);
+            continue;
+          }
+          const off = offsetOf(target);
+          if (Math.abs(off) < 2) return;
+          el.scrollTop += off;
+          await new Promise(requestAnimationFrame);
+        }
+      } finally {
+        jumpingRef.current--;
       }
-      setMissingJump(true);
-      setTimeout(() => setMissingJump(false), 4000);
     },
     [virtualizer],
   );
