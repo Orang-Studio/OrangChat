@@ -24,7 +24,7 @@
     <string name="catalog_accent_color_e49578ed" formatted="false">Accent color</string>
     <string name="catalog_accessibility_d660049b" formatted="false">Accessibility</string>
     <string name="catalog_account_85dfa32c" formatted="false">Account</string>
-    <string name="catalog_account_created_check_your_email_for_a_7d4a9ecd" formatted="false">Account created. Check your email for a verification link - </string>
+    <string name="catalog_account_created_check_your_email_for_a_7d4a9ecd" formatted="false">"Account created. Check your email for a verification link - "</string>
     <string name="catalog_account_standing_2b18a30b" formatted="false">Account standing</string>
     <string name="catalog_add_61cc55aa" formatted="false">Add</string>
     <string name="catalog_add_a_friend_by_their_username_c1584607" formatted="false">Add a friend by their username.</string>
@@ -218,7 +218,7 @@
     <string name="catalog_download_failed_01125e1b" formatted="false">Download failed</string>
     <string name="catalog_download_install_7db0bddc" formatted="false">Download &amp; install</string>
     <string name="catalog_downloading_1_s_66b84142" formatted="true">Downloading %1$s…</string>
-    <string name="catalog_each_entry_is_a_device_with_a_8778c193" formatted="false">Each entry is a device with a live sign-in. Revoking one stops it </string>
+    <string name="catalog_each_entry_is_a_device_with_a_8778c193" formatted="false">"Each entry is a device with a live sign-in. Revoking one stops it "</string>
     <string name="catalog_edit_message_96116a52" formatted="false">Edit message</string>
     <string name="catalog_edit_role_61dd63e9" formatted="false">Edit role</string>
     <string name="catalog_edited_b6da09e0" formatted="false">(edited)</string>
@@ -261,7 +261,7 @@
     <string name="catalog_flip_camera_ed114d76" formatted="false">Flip camera</string>
     <string name="catalog_follow_the_installer_to_finish_updating_2742868e" formatted="false">Follow the installer to finish updating</string>
     <string name="catalog_for_permission_the_first_time_you_join_1cbeb90e" formatted="false">for permission the first time you join one.</string>
-    <string name="catalog_freezes_the_account_if_you_think_someone_09f45852" formatted="false">Freezes the account if you think someone else is in it: signs out every </string>
+    <string name="catalog_freezes_the_account_if_you_think_someone_09f45852" formatted="false">"Freezes the account if you think someone else is in it: signs out every "</string>
     <string name="catalog_for_15_minutes_0c40b888" formatted="false">For 15 minutes</string>
     <string name="catalog_for_1_hour_32c996ba" formatted="false">For 1 hour</string>
     <string name="catalog_for_8_hours_3e610b98" formatted="false">For 8 hours</string>
@@ -303,12 +303,12 @@
     <string name="catalog_join_with_camera_on_c39f4e79" formatted="false">Join with camera on</string>
     <string name="catalog_jump_to_latest_5aa2e089" formatted="false">Jump to latest</string>
     <string name="catalog_keys_device_log_verifying_people_0828f752" formatted="false">Keys, device log, verifying people</string>
-    <string name="catalog_last_active_1_s_df09e3bb" formatted="true"> · last active %1$s</string>
-    <string name="catalog_last_used_1_s_c8f76185" formatted="true"> · last used %1$s</string>
+    <string name="catalog_last_active_1_s_df09e3bb" formatted="true">" · last active %1$s"</string>
+    <string name="catalog_last_used_1_s_c8f76185" formatted="true">" · last used %1$s"</string>
     <string name="catalog_leave_all_servers_65e7741b" formatted="false">Leave all servers</string>
     <string name="catalog_leave_group_92578912" formatted="false">Leave group</string>
     <string name="catalog_leave_server_da6fea13" formatted="false">Leave server</string>
-    <string name="catalog_leaves_every_server_you_re_in_except_bcbf7a17" formatted="false">Leaves every server you\'re in except the ones you own. You\'ll need a new </string>
+    <string name="catalog_leaves_every_server_you_re_in_except_bcbf7a17" formatted="false">"Leaves every server you\'re in except the ones you own. You\'ll need a new "</string>
     <string name="catalog_leaving_it_off_is_not_unprotected_every_94d76940" formatted="false">Leaving it off is not \"unprotected\". Every lock is still checked against a logbook that can only be added to, which your own devices read on every start. The difference is whether a swapped lock is stopped before it can be used, or caught right after. Group conversations always send straight away, either way.</string>
     <string name="catalog_left_1_s_server_2619a08f" formatted="true">Left %1$s server.</string>
     <string name="catalog_left_1_s_servers_8833549c" formatted="true">Left %1$s servers.</string>
@@ -318,7 +318,7 @@
     <string name="catalog_light_a36ef8ab" formatted="false">Light</string>
     <string name="catalog_linked_image_96960966" formatted="false">Linked image</string>
     <string name="catalog_listening_to_aad82f87" formatted="false">LISTENING TO</string>
-    <string name="catalog_listening_to_b35b0e8e" formatted="false">Listening to </string>
+    <string name="catalog_listening_to_b35b0e8e" formatted="false">"Listening to "</string>
     <string name="catalog_load_more_dfe60ca9" formatted="false">Load more</string>
     <string name="catalog_loading_33ce4174" formatted="false">Loading…</string>
     <string name="catalog_lock_down_my_account_c7b52afc" formatted="false">Lock down my account</string>
@@ -350,7 +350,7 @@
     <string name="catalog_name_709a2322" formatted="false">Name</string>
     <string name="catalog_need_an_account_sign_up_77472065" formatted="false">Need an account? Sign up</string>
     <string name="catalog_neon_00706b5e" formatted="false">Neon</string>
-    <string name="catalog_never_used_8c1c3645" formatted="false"> · never used</string>
+    <string name="catalog_never_used_8c1c3645" formatted="false">" · never used"</string>
     <string name="catalog_new_email_b07e22b0" formatted="false">New email</string>
     <string name="catalog_nothing_is_erased_today_we_email_you_a_6271d162" formatted="false">Nothing is erased today. We email you straight away with a link to stop it, and if any device holding your keys opens OrangChat while it waits, it is cancelled on its own.</string>
     <string name="catalog_new_group_f9850c0b" formatted="false">New group</string>
@@ -382,7 +382,7 @@
     <string name="catalog_not_me_1ad9a1eb" formatted="false">Not me</string>
     <string name="catalog_not_now_e4571490" formatted="false">Not now</string>
     <string name="catalog_not_sent_587c501e" formatted="false">Not sent</string>
-    <string name="catalog_nothing_can_sign_in_and_no_new_e0c687ac" formatted="false">Nothing can sign in, and no new DMs or friend requests reach you. </string>
+    <string name="catalog_nothing_can_sign_in_and_no_new_e0c687ac" formatted="false">"Nothing can sign in, and no new DMs or friend requests reach you. "</string>
     <string name="catalog_nothing_has_been_logged_yet_e4080778" formatted="false">Nothing has been logged yet.</string>
     <string name="catalog_nothing_is_sent_until_you_have_checked_6db8aee8" formatted="false">Nothing is sent until you have checked their code in person or on a call. Until then your messages wait here, locked, and go nowhere.</string>
     <string name="catalog_notifications_753a22b2" formatted="false">Notifications</string>
@@ -404,11 +404,11 @@
     <string name="catalog_only_the_people_in_the_conversation_can_ae492280" formatted="false">Only the people in the conversation can open them. Not OrangChat, not somebody who steals our database, not somebody who turns up with a court order - we do not hold a key we could hand over. This is on for every direct message and there is no way to switch it off.</string>
     <string name="catalog_open_app_permissions_893246fb" formatted="false">Open app permissions</string>
     <string name="catalog_open_call_1c47457b" formatted="false">Open call</string>
-    <string name="catalog_orangchat_can_let_you_know_when_someone_13d0aac2" formatted="false">OrangChat can let you know when someone messages or calls you </string>
+    <string name="catalog_orangchat_can_let_you_know_when_someone_13d0aac2" formatted="false">"OrangChat can let you know when someone messages or calls you "</string>
     <string name="catalog_orangchat_desktop_app_ffb92600" formatted="false">OrangChat desktop app</string>
     <string name="catalog_orangchat_device_transfer_9d5395e9" formatted="false">orangchat://device-transfer?…</string>
     <string name="catalog_orangchat_for_android_3f20ca31" formatted="false">OrangChat for Android</string>
-    <string name="catalog_orangchat_only_opens_your_camera_and_microphone_16da857f" formatted="false">OrangChat only opens your camera and microphone during a call. Android asks </string>
+    <string name="catalog_orangchat_only_opens_your_camera_and_microphone_16da857f" formatted="false">"OrangChat only opens your camera and microphone during a call. Android asks "</string>
     <string name="catalog_other_device_blocks_new_sign_ins_and_6199dab7" formatted="false">other device, blocks new sign-ins, and closes new DMs and friend requests until you lift it.</string>
     <string name="catalog_otherwise_only_members_with_mention_everyone_can_a0476dcf" formatted="false">Otherwise only members with Mention Everyone can.</string>
     <string name="catalog_package_7431e3df" formatted="false">Package</string>
@@ -448,13 +448,13 @@
     <string name="catalog_remove_from_favourites_624f82c1" formatted="false">Remove from favourites</string>
     <string name="catalog_remove_group_icon_5869f3b2" formatted="false">Remove group icon</string>
     <string name="catalog_remove_passkey_988b1b7e" formatted="false">Remove passkey</string>
-    <string name="catalog_removes_every_message_you_ve_sent_in_f63902f1" formatted="false">Removes every message you\'ve sent, in every server and group - including </string>
-    <string name="catalog_removing_this_only_affects_orangchat_delete_it_28979691" formatted="false">Removing this only affects OrangChat. Delete it from the device\'s own </string>
+    <string name="catalog_removes_every_message_you_ve_sent_in_f63902f1" formatted="false">"Removes every message you\'ve sent, in every server and group - including "</string>
+    <string name="catalog_removing_this_only_affects_orangchat_delete_it_28979691" formatted="false">"Removing this only affects OrangChat. Delete it from the device\'s own "</string>
     <string name="catalog_rename_d3f4cb89" formatted="false">Rename</string>
     <string name="catalog_rename_passkey_cb9298c9" formatted="false">Rename passkey</string>
     <string name="catalog_renewing_it_loses_access_within_a_few_1d7c7abe" formatted="false">renewing; it loses access within a few minutes.</string>
     <string name="catalog_replaces_the_key_used_from_now_on_c57ccaed" formatted="false">Replaces the key used from now on, so a device that has since been removed cannot read anything new. Messages already here stay readable, and nobody is locked out.</string>
-    <string name="catalog_replaces_the_orangchat_mark_for_you_everywhere_109fab70" formatted="false">Replaces the OrangChat mark for you everywhere you are signed in. </string>
+    <string name="catalog_replaces_the_orangchat_mark_for_you_everywhere_109fab70" formatted="false">"Replaces the OrangChat mark for you everywhere you are signed in. "</string>
     <string name="catalog_report_message_babfeaf5" formatted="false">Report message</string>
     <string name="catalog_report_received_2568a541" formatted="false">Report received</string>
     <string name="catalog_reporting_reveals_this_one_decrypted_message_and_1e7d77a7" formatted="false">Reporting reveals this one decrypted message and a one-message key. It does not reveal the conversation key or any other message.</string>
@@ -466,7 +466,7 @@
     <string name="catalog_revoke_0be72075" formatted="false">Revoke</string>
     <string name="catalog_revoke_1_s_357dcc1d" formatted="true">Revoke %1$s?</string>
     <string name="catalog_revoke_device_66468c17" formatted="false">Revoke device</string>
-    <string name="catalog_revoked_d8230020" formatted="false">  ·  revoked</string>
+    <string name="catalog_revoked_d8230020" formatted="false">"  ·  revoked"</string>
     <string name="catalog_revoking_2c8a0ed4" formatted="false">Revoking…</string>
     <string name="catalog_ringing_417814b1" formatted="false">Ringing…</string>
     <string name="catalog_role_name_4204d818" formatted="false">Role name</string>
@@ -531,7 +531,7 @@
     <string name="catalog_sign_in_before_adding_this_device_8327420f" formatted="false">Sign in before adding this device.</string>
     <string name="catalog_sign_in_on_the_web_94061c18" formatted="false">Sign in on the web?</string>
     <string name="catalog_sign_in_with_a_passkey_cf1c7263" formatted="false">Sign in with a passkey</string>
-    <string name="catalog_sign_in_with_your_fingerprint_face_or_ec24e91a" formatted="false">Sign in with your fingerprint, face or device PIN instead of a password. </string>
+    <string name="catalog_sign_in_with_your_fingerprint_face_or_ec24e91a" formatted="false">"Sign in with your fingerprint, face or device PIN instead of a password. "</string>
     <string name="catalog_sign_out_1_s_other_device_24648e43" formatted="true">Sign out %1$s other device</string>
     <string name="catalog_sign_out_1_s_other_devices_5bd5b0ba" formatted="true">Sign out %1$s other devices</string>
     <string name="catalog_sign_out_dc1649a1" formatted="false">Sign out</string>
@@ -553,10 +553,10 @@
     <string name="catalog_start_video_call_dac036c6" formatted="false">Start video call</string>
     <string name="catalog_start_voice_call_f5e80dd9" formatted="false">Start voice call</string>
     <string name="catalog_status_bae7d5be" formatted="false">Status</string>
-    <string name="catalog_still_yours_1_s_42da6dc4" formatted="true"> Still yours: %1$s.</string>
+    <string name="catalog_still_yours_1_s_42da6dc4" formatted="true">" Still yours: %1$s."</string>
     <string name="catalog_stop_9e253470" formatted="false">Stop</string>
     <string name="catalog_stored_on_this_device_only_never_uploaded_1373e7ad" formatted="false">Stored on this device only - never uploaded.</string>
-    <string name="catalog_style_your_card_for_everyone_who_views_08c9bf5c" formatted="false">Style your card for everyone who views it. Every part has a hook: </string>
+    <string name="catalog_style_your_card_for_everyone_who_views_08c9bf5c" formatted="false">"Style your card for everyone who views it. Every part has a hook: "</string>
     <string name="catalog_synced_to_your_device_s_keychain_4f237bce" formatted="false">Synced to your device\'s keychain.</string>
     <string name="catalog_system_bc0792d8" formatted="false">System</string>
     <string name="catalog_take_a_picture_6d76bc64" formatted="false">Take a picture</string>
@@ -597,14 +597,14 @@
     <string name="catalog_this_account_has_no_authenticator_app_set_3f1e6f47" formatted="false">This account has no authenticator app set up, so OrangChat will email a one-time code to approve the new device.</string>
     <string name="catalog_this_code_holds_nothing_secret_it_is_373de7f3" formatted="false">This code holds nothing secret. It is safe for anyone to see; being in the room is what makes scanning it mean something.</string>
     <string name="catalog_this_conversation_is_not_encrypted_yet_00080602" formatted="false">This conversation is not encrypted yet</string>
-    <string name="catalog_this_device_82229094" formatted="false">  ·  This device</string>
+    <string name="catalog_this_device_82229094" formatted="false">"  ·  This device"</string>
     <string name="catalog_this_device_fa5a6dd9" formatted="false">This device</string>
     <string name="catalog_this_device_stays_signed_in_795f19a1" formatted="false">This device stays signed in.</string>
     <string name="catalog_this_device_will_stop_receiving_new_conversation_45e9c7a1" formatted="false">This device will stop receiving new conversation keys. It remains in the append-only device log as revoked, so the change cannot be hidden.</string>
     <string name="catalog_this_happens_the_moment_you_confirm_there_62922ade" formatted="false">This happens the moment you confirm - there is no waiting period and nothing to cancel, because this phone signs for it with the key itself. Every encrypted message on this account becomes unreadable to everyone, forever.</string>
     <string name="catalog_this_is_your_code_they_can_scan_f71a20fe" formatted="false">This is your code. They can scan it from the lock at the top of your conversation, or from this screen on their own phone.</string>
     <string name="catalog_this_media_is_unavailable_1ed2c88e" formatted="false">This media is unavailable</string>
-    <string name="catalog_this_phone_7bcf6179" formatted="false">  ·  this phone</string>
+    <string name="catalog_this_phone_7bcf6179" formatted="false">"  ·  this phone"</string>
     <string name="catalog_this_phone_cannot_revoke_itself_4f680a33" formatted="false">This phone cannot revoke itself.</string>
     <string name="catalog_this_phone_connects_to_the_new_device_9c190e97" formatted="false">This phone connects to the new device without authorizing it yet.</string>
     <string name="catalog_this_phone_could_not_be_set_up_ee589c92" formatted="false">This phone could not be set up again.</string>
@@ -650,7 +650,7 @@
     <string name="catalog_update_channel_stable_4f19c2ab" formatted="false">Stable</string>
     <string name="catalog_update_now_c4cbac00" formatted="false">Update now</string>
     <string name="catalog_update_required_f440d880" formatted="false">Update required</string>
-    <string name="catalog_update_to_continue_27e65968" formatted="false"> Update to continue.</string>
+    <string name="catalog_update_to_continue_27e65968" formatted="false">" Update to continue."</string>
     <string name="catalog_updates_c76d1807" formatted="false">Updates</string>
     <string name="catalog_upload_failed_ad0d0603" formatted="false">Upload failed</string>
     <string name="catalog_uploading_d921a79a" formatted="false">Uploading…</string>
@@ -702,7 +702,7 @@
     <string name="catalog_your_current_password_6658f206" formatted="false">Your current password</string>
     <string name="catalog_your_direct_messages_are_locked_on_this_0bc36ae0" formatted="false">Your direct messages are locked on this phone before they are sent. The key was made here, lives in the phone\'s secure hardware, and cannot be copied off it - not by OrangChat, and not by anyone holding a database backup.</string>
     <string name="catalog_your_messages_are_locked_before_they_leave_a431b93a" formatted="false">Your messages are locked before they leave this phone</string>
-    <string name="catalog_your_messages_stay_in_the_conversations_they_34246f3c" formatted="false">Your messages stay in the conversations they\'re part of, shown as from a </string>
+    <string name="catalog_your_messages_stay_in_the_conversations_they_34246f3c" formatted="false">"Your messages stay in the conversations they\'re part of, shown as from a "</string>
     <string name="catalog_your_old_keys_are_gone_this_phone_be322585" formatted="false">Your old keys are gone. This phone has fresh ones.</string>
     <string name="catalog_your_password_26d745d4" formatted="false">Your password</string>
     <string name="catalog_your_phone_and_pc_show_six_digits_07bd977d" formatted="false">Your phone and PC show six digits. Compare them and cancel if they differ.</string>

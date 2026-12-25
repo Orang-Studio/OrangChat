@@ -40,7 +40,7 @@
     <string name="catalog_accent_color_e49578ed" formatted="false">Akcentinė spalva</string>
     <string name="catalog_accessibility_d660049b" formatted="false">Prieinamumas</string>
     <string name="catalog_account_85dfa32c" formatted="false">Paskyra</string>
-    <string name="catalog_account_created_check_your_email_for_a_7d4a9ecd" formatted="false">Paskyra sukurta. Patikrinkite el. paštą, ar nėra patvirtinimo nuorodos – </string>
+    <string name="catalog_account_created_check_your_email_for_a_7d4a9ecd" formatted="false">"Paskyra sukurta. Patikrinkite el. paštą, ar nėra patvirtinimo nuorodos – "</string>
     <string name="catalog_account_standing_2b18a30b" formatted="false">Paskyros būsena</string>
     <string name="catalog_add_a_friend_by_their_username_c1584607" formatted="false">Pridėkite draugą pagal jo vartotojo vardą.</string>
     <string name="catalog_add_a_passkey_0daca495" formatted="false">Pridėkite prieigos raktą</string>
@@ -226,7 +226,7 @@
     <string name="catalog_download_failed_01125e1b" formatted="false">Nepavyko atsisiųsti</string>
     <string name="catalog_download_install_7db0bddc" formatted="false">Download &amp; install</string>
     <string name="catalog_downloading_1_s_66b84142" formatted="true">Atsiunčiama %1$s…</string>
-    <string name="catalog_each_entry_is_a_device_with_a_8778c193" formatted="false">Kiekvienas įrašas yra įrenginys su aktyviu prisijungimu. Atšaukus vieną, jis sustabdomas </string>
+    <string name="catalog_each_entry_is_a_device_with_a_8778c193" formatted="false">"Kiekvienas įrašas yra įrenginys su aktyviu prisijungimu. Atšaukus vieną, jis sustabdomas "</string>
     <string name="catalog_edit_message_96116a52" formatted="false">Redaguoti pranešimą</string>
     <string name="catalog_edit_role_61dd63e9" formatted="false">Redaguoti vaidmenį</string>
     <string name="catalog_edited_b6da09e0" formatted="false">(redaguota)</string>
@@ -264,7 +264,7 @@
     <string name="catalog_first_device_on_this_account_452cc989" formatted="false">Pirmas įrenginys ant šios paskyros</string>
     <string name="catalog_flip_camera_ed114d76" formatted="false">Apversti kamerą</string>
     <string name="catalog_follow_the_installer_to_finish_updating_2742868e" formatted="false">Vadovaukitės diegimo programa, kad užbaigtumėte atnaujinimą</string>
-    <string name="catalog_freezes_the_account_if_you_think_someone_09f45852" formatted="false">Jei manote, kad paskyroje yra kitas žmogus, ji sustabdoma: atsijungiama nuo kiekvieno </string>
+    <string name="catalog_freezes_the_account_if_you_think_someone_09f45852" formatted="false">"Jei manote, kad paskyroje yra kitas žmogus, ji sustabdoma: atsijungiama nuo kiekvieno "</string>
     <string name="catalog_friends_of_friends_9abdf2fe" formatted="false">Draugų draugai</string>
     <string name="catalog_friends_only_0b2d5f25" formatted="false">Tik draugai</string>
     <string name="catalog_generate_fc45f9b7" formatted="false">Generuoti</string>
@@ -303,7 +303,7 @@
     <string name="catalog_leave_all_servers_65e7741b" formatted="false">Išeiti iš visų serverių</string>
     <string name="catalog_leave_group_92578912" formatted="false">Išeiti iš grupės</string>
     <string name="catalog_leave_server_da6fea13" formatted="false">Išeiti iš serverio</string>
-    <string name="catalog_leaves_every_server_you_re_in_except_bcbf7a17" formatted="false">Paliekami visi serveriai, kuriuose esate, išskyrus jums priklausančius. Jums reikės naujo </string>
+    <string name="catalog_leaves_every_server_you_re_in_except_bcbf7a17" formatted="false">"Paliekami visi serveriai, kuriuose esate, išskyrus jums priklausančius. Jums reikės naujo "</string>
     <string name="catalog_leaving_it_off_is_not_unprotected_every_94d76940" formatted="false">Palikti išjungtą nereiškia „neapsaugota“. Kiekvienas užraktas vis tiek tikrinamas pagal žurnalą, kurį galima tik papildyti ir kurį jūsų įrenginiai perskaito kiekvieną kartą įsijungę. Skirtumas tas, ar pakeistas užraktas sustabdomas prieš jį panaudojant, ar aptinkamas iškart po to. Grupiniuose pokalbiuose žinutės visada siunčiamos iškart.</string>
     <string name="catalog_left_1_s_server_2619a08f" formatted="true">Paliko %1$s serverį.</string>
     <string name="catalog_left_1_s_servers_8833549c" formatted="true">Paliko %1$s serverius.</string>
@@ -313,7 +313,7 @@
     <string name="catalog_light_a36ef8ab" formatted="false">Šviesi</string>
     <string name="catalog_linked_image_96960966" formatted="false">Susietas vaizdas</string>
     <string name="catalog_listening_to_aad82f87" formatted="false">KLAUSOMASI</string>
-    <string name="catalog_listening_to_b35b0e8e" formatted="false">Klausoma </string>
+    <string name="catalog_listening_to_b35b0e8e" formatted="false">"Klausoma "</string>
     <string name="catalog_load_more_dfe60ca9" formatted="false">Įkelti daugiau</string>
     <string name="catalog_loading_33ce4174" formatted="false">Įkeliama…</string>
     <string name="catalog_lock_down_my_account_c7b52afc" formatted="false">Užrakinti mano paskyrą</string>
@@ -338,7 +338,7 @@
     <string name="catalog_name_709a2322" formatted="false">Name</string>
     <string name="catalog_need_an_account_sign_up_77472065" formatted="false">Reikia paskyros? Užsiregistruokite</string>
     <string name="catalog_neon_00706b5e" formatted="false">Neoninės</string>
-    <string name="catalog_never_used_8c1c3645" formatted="false"> · dar nenaudota</string>
+    <string name="catalog_never_used_8c1c3645" formatted="false">" · dar nenaudota"</string>
     <string name="catalog_new_email_b07e22b0" formatted="false">Naujas el. pašto adresas</string>
     <string name="catalog_new_group_f9850c0b" formatted="false">Nauja grupė</string>
     <string name="catalog_new_key_for_this_conversation_651d7e16" formatted="false">Naujas šio pokalbio raktas</string>
@@ -368,7 +368,7 @@
     <string name="catalog_not_me_1ad9a1eb" formatted="false">Ne aš</string>
     <string name="catalog_not_now_e4571490" formatted="false">Ne dabar</string>
     <string name="catalog_not_sent_587c501e" formatted="false">Neišsiųsta</string>
-    <string name="catalog_nothing_can_sign_in_and_no_new_e0c687ac" formatted="false">Niekas negali prisijungti, jūsų nepasiekia naujos asmeninės žinutės ar draugų užklausos. </string>
+    <string name="catalog_nothing_can_sign_in_and_no_new_e0c687ac" formatted="false">"Niekas negali prisijungti, jūsų nepasiekia naujos asmeninės žinutės ar draugų užklausos. "</string>
     <string name="catalog_nothing_has_been_logged_yet_e4080778" formatted="false">Kol kas nieko neužregistruota.</string>
     <string name="catalog_nothing_is_sent_until_you_have_checked_6db8aee8" formatted="false">Nieko nesiunčiama, kol nepatikrinote jų kodo gyvai arba skambučio metu. Iki tol žinutės lieka čia, užrakintos ir niekur nekeliauja.</string>
     <string name="catalog_notifications_753a22b2" formatted="false">Notifications</string>
@@ -389,11 +389,11 @@
     <string name="catalog_only_the_people_in_the_conversation_can_ae492280" formatted="false">Juos gali atidaryti tik pokalbio dalyviai. Nei OrangChat, nei žmogus, pavogęs mūsų duomenų bazę, nei atėjęs su teismo nutartimi – neturime rakto, kurį galėtume perduoti. Tai įjungta kiekvienai tiesioginei žinutei ir išjungti negalima.</string>
     <string name="catalog_open_app_permissions_893246fb" formatted="false">Atidaryti programos leidimus</string>
     <string name="catalog_open_call_1c47457b" formatted="false">Atidaryti skambutį</string>
-    <string name="catalog_orangchat_can_let_you_know_when_someone_13d0aac2" formatted="false">OrangChat gali pranešti, kai kas nors parašo arba jums paskambina </string>
+    <string name="catalog_orangchat_can_let_you_know_when_someone_13d0aac2" formatted="false">"OrangChat gali pranešti, kai kas nors parašo arba jums paskambina "</string>
     <string name="catalog_orangchat_desktop_app_ffb92600" formatted="false">OrangChat desktop app</string>
     <string name="catalog_orangchat_device_transfer_9d5395e9" formatted="false">orangchat://device-transfer?…</string>
     <string name="catalog_orangchat_for_android_3f20ca31" formatted="false">OrangChat for Android</string>
-    <string name="catalog_orangchat_only_opens_your_camera_and_microphone_16da857f" formatted="false">OrangChat kamerą ir mikrofoną įjungia tik skambučio metu. Android klausia </string>
+    <string name="catalog_orangchat_only_opens_your_camera_and_microphone_16da857f" formatted="false">"OrangChat kamerą ir mikrofoną įjungia tik skambučio metu. Android klausia "</string>
     <string name="catalog_other_device_blocks_new_sign_ins_and_6199dab7" formatted="false">other device, blocks new sign-ins, and closes new DMs and friend requests until you lift it.</string>
     <string name="catalog_otherwise_only_members_with_mention_everyone_can_a0476dcf" formatted="false">Kitu atveju gali tai daryti tik nariai, turintys leidimą „Paminėti visus“.</string>
     <string name="catalog_package_7431e3df" formatted="false">Package</string>
@@ -431,13 +431,13 @@
     <string name="catalog_remove_from_favourites_624f82c1" formatted="false">Pašalinti iš mėgstamiausių</string>
     <string name="catalog_remove_group_icon_5869f3b2" formatted="false">Pašalinti grupės piktogramą</string>
     <string name="catalog_remove_passkey_988b1b7e" formatted="false">Pašalinti prieigos raktą</string>
-    <string name="catalog_removes_every_message_you_ve_sent_in_f63902f1" formatted="false">Pašalinamos visos jūsų išsiųstos žinutės visuose serveriuose ir grupėse – įskaitant </string>
-    <string name="catalog_removing_this_only_affects_orangchat_delete_it_28979691" formatted="false">Pašalinus tai paveikiamas tik OrangChat. Pašalinkite jį ir iš paties įrenginio </string>
+    <string name="catalog_removes_every_message_you_ve_sent_in_f63902f1" formatted="false">"Pašalinamos visos jūsų išsiųstos žinutės visuose serveriuose ir grupėse – įskaitant "</string>
+    <string name="catalog_removing_this_only_affects_orangchat_delete_it_28979691" formatted="false">"Pašalinus tai paveikiamas tik OrangChat. Pašalinkite jį ir iš paties įrenginio "</string>
     <string name="catalog_rename_d3f4cb89" formatted="false">Rename</string>
     <string name="catalog_rename_passkey_cb9298c9" formatted="false">Pervadinti prieigos raktą</string>
     <string name="catalog_renewing_it_loses_access_within_a_few_1d7c7abe" formatted="false">renewing; it loses access within a few minutes.</string>
     <string name="catalog_replaces_the_key_used_from_now_on_c57ccaed" formatted="false">Pakeičia nuo šiol naudojamą raktą, todėl nuo to laiko pašalintas įrenginys negali nuskaityti nieko naujo. Jau čia esantys pranešimai lieka skaitomi ir niekas nėra užrakintas.</string>
-    <string name="catalog_replaces_the_orangchat_mark_for_you_everywhere_109fab70" formatted="false">Pakeičia OrangChat ženklą visur, kur esate prisijungę. </string>
+    <string name="catalog_replaces_the_orangchat_mark_for_you_everywhere_109fab70" formatted="false">"Pakeičia OrangChat ženklą visur, kur esate prisijungę. "</string>
     <string name="catalog_report_message_babfeaf5" formatted="false">Pranešti apie žinutę</string>
     <string name="catalog_report_received_2568a541" formatted="false">Pranešimas apie pažeidimą gautas</string>
     <string name="catalog_reporting_reveals_this_one_decrypted_message_and_1e7d77a7" formatted="false">Pranešus atskleidžiama ši viena iššifruota žinutė ir vienos žinutės raktas. Pokalbio raktas ar kitos žinutės neatskleidžiamos.</string>
@@ -449,7 +449,7 @@
     <string name="catalog_revoke_0be72075" formatted="false">Revoke</string>
     <string name="catalog_revoke_1_s_357dcc1d" formatted="true">Revoke %1$s?</string>
     <string name="catalog_revoke_device_66468c17" formatted="false">Atšaukti įrenginio leidimą</string>
-    <string name="catalog_revoked_d8230020" formatted="false">  ·  revoked</string>
+    <string name="catalog_revoked_d8230020" formatted="false">"  ·  revoked"</string>
     <string name="catalog_revoking_2c8a0ed4" formatted="false">Atšaukiama…</string>
     <string name="catalog_ringing_417814b1" formatted="false">Skamba…</string>
     <string name="catalog_role_name_4204d818" formatted="false">Vaidmens pavadinimas</string>
@@ -510,7 +510,7 @@
     <string name="catalog_sign_in_before_adding_this_device_8327420f" formatted="false">Sign in before adding this device.</string>
     <string name="catalog_sign_in_on_the_web_94061c18" formatted="false">Prisijungti žiniatinklyje?</string>
     <string name="catalog_sign_in_with_a_passkey_cf1c7263" formatted="false">Prisijunkite naudodami prieigos raktą</string>
-    <string name="catalog_sign_in_with_your_fingerprint_face_or_ec24e91a" formatted="false">Prisijunkite piršto atspaudu, veidu arba įrenginio PIN kodu, o ne slaptažodžiu. </string>
+    <string name="catalog_sign_in_with_your_fingerprint_face_or_ec24e91a" formatted="false">"Prisijunkite piršto atspaudu, veidu arba įrenginio PIN kodu, o ne slaptažodžiu. "</string>
     <string name="catalog_sign_out_1_s_other_device_24648e43" formatted="true">Sign out %1$s other device</string>
     <string name="catalog_sign_out_1_s_other_devices_5bd5b0ba" formatted="true">Sign out %1$s other devices</string>
     <string name="catalog_sign_out_dc1649a1" formatted="false">Atsijungti</string>
@@ -532,10 +532,10 @@
     <string name="catalog_start_video_call_dac036c6" formatted="false">Pradėti vaizdo skambutį</string>
     <string name="catalog_start_voice_call_f5e80dd9" formatted="false">Pradėti balso skambutį</string>
     <string name="catalog_status_bae7d5be" formatted="false">Būsena</string>
-    <string name="catalog_still_yours_1_s_42da6dc4" formatted="true"> Still yours: %1$s.</string>
+    <string name="catalog_still_yours_1_s_42da6dc4" formatted="true">" Still yours: %1$s."</string>
     <string name="catalog_stop_9e253470" formatted="false">Sustabdyti</string>
     <string name="catalog_stored_on_this_device_only_never_uploaded_1373e7ad" formatted="false">Saugoma tik šiame įrenginyje – niekada neįkeliama.</string>
-    <string name="catalog_style_your_card_for_everyone_who_views_08c9bf5c" formatted="false">Nustatykite kortelės išvaizdą visiems, kurie ją peržiūri. Kiekvienai daliai yra atskiras selektorius: </string>
+    <string name="catalog_style_your_card_for_everyone_who_views_08c9bf5c" formatted="false">"Nustatykite kortelės išvaizdą visiems, kurie ją peržiūri. Kiekvienai daliai yra atskiras selektorius: "</string>
     <string name="catalog_synced_to_your_device_s_keychain_4f237bce" formatted="false">Sinchronizuota su jūsų įrenginio raktų pakabuku.</string>
     <string name="catalog_system_bc0792d8" formatted="false">Sistema</string>
     <string name="catalog_take_a_picture_6d76bc64" formatted="false">Nufotografuokite</string>
@@ -576,14 +576,14 @@
     <string name="catalog_this_account_has_no_authenticator_app_set_3f1e6f47" formatted="false">Šioje paskyroje nenustatyta autentifikavimo programa, todėl OrangChat el. paštu atsiųs vienkartinį kodą naujam įrenginiui patvirtinti.</string>
     <string name="catalog_this_code_holds_nothing_secret_it_is_373de7f3" formatted="false">Šiame kode nėra jokios paslapties. Jį saugu rodyti bet kam; nuskaitymui prasmę suteikia tai, kad esate tame pačiame kambaryje.</string>
     <string name="catalog_this_conversation_is_not_encrypted_yet_00080602" formatted="false">Šis pokalbis dar nėra užšifruotas</string>
-    <string name="catalog_this_device_82229094" formatted="false">  · Šis įrenginys</string>
+    <string name="catalog_this_device_82229094" formatted="false">"  · Šis įrenginys"</string>
     <string name="catalog_this_device_fa5a6dd9" formatted="false">Šis įrenginys</string>
     <string name="catalog_this_device_stays_signed_in_795f19a1" formatted="false">This device stays signed in.</string>
     <string name="catalog_this_device_will_stop_receiving_new_conversation_45e9c7a1" formatted="false">Šis įrenginys nebegaus naujų pokalbių raktų. Jis liks atšauktu įrenginiu tik papildymui skirtame įrenginių žurnale, todėl pakeitimo neįmanoma paslėpti.</string>
     <string name="catalog_this_happens_the_moment_you_confirm_there_62922ade" formatted="false">Tai įvyksta vos patvirtinus – nėra laukimo laikotarpio ir nieko negalima atšaukti, nes šis telefonas pasirašo savo raktu. Kiekviena šios paskyros užšifruota žinutė visiems laikams tampa neįskaitoma.</string>
     <string name="catalog_this_is_your_code_they_can_scan_f71a20fe" formatted="false">Tai jūsų kodas. Jie gali jį nuskaityti nuo pokalbio viršuje esančio užrakto arba iš šio ekrano savo telefone.</string>
     <string name="catalog_this_media_is_unavailable_1ed2c88e" formatted="false">Ši medija nepasiekiama</string>
-    <string name="catalog_this_phone_7bcf6179" formatted="false">  ·  this phone</string>
+    <string name="catalog_this_phone_7bcf6179" formatted="false">"  ·  this phone"</string>
     <string name="catalog_this_phone_cannot_revoke_itself_4f680a33" formatted="false">This phone cannot revoke itself.</string>
     <string name="catalog_this_phone_connects_to_the_new_device_9c190e97" formatted="false">This phone connects to the new device without authorizing it yet.</string>
     <string name="catalog_this_phone_could_not_be_set_up_ee589c92" formatted="false">This phone could not be set up again.</string>
@@ -624,7 +624,7 @@
     <string name="catalog_update_channel_stable_4f19c2ab" formatted="false">Stabili</string>
     <string name="catalog_update_now_c4cbac00" formatted="false">Atnaujinti dabar</string>
     <string name="catalog_update_required_f440d880" formatted="false">Reikia atnaujinti</string>
-    <string name="catalog_update_to_continue_27e65968" formatted="false"> Atnaujinkite, kad galėtumėte tęsti.</string>
+    <string name="catalog_update_to_continue_27e65968" formatted="false">" Atnaujinkite, kad galėtumėte tęsti."</string>
     <string name="catalog_updates_c76d1807" formatted="false">Updates</string>
     <string name="catalog_upload_failed_ad0d0603" formatted="false">Nepavyko įkelti</string>
     <string name="catalog_uploading_d921a79a" formatted="false">Įkeliama…</string>
@@ -673,7 +673,7 @@
     <string name="catalog_your_current_password_6658f206" formatted="false">Jūsų dabartinis slaptažodis</string>
     <string name="catalog_your_direct_messages_are_locked_on_this_0bc36ae0" formatted="false">Jūsų asmeninės žinutės šiame telefone užrakinamos prieš jas išsiunčiant. Raktas sukurtas čia, saugomas telefono saugioje aparatinėje įrangoje ir jo negalima nukopijuoti – nei OrangChat, nei žmogui, turinčiam duomenų bazės atsarginę kopiją.</string>
     <string name="catalog_your_messages_are_locked_before_they_leave_a431b93a" formatted="false">Jūsų žinutės užrakinamos prieš joms paliekant šį telefoną</string>
-    <string name="catalog_your_messages_stay_in_the_conversations_they_34246f3c" formatted="false">Jūsų žinutės lieka pokalbiuose, kuriems priklauso, ir rodomos kaip nuo </string>
+    <string name="catalog_your_messages_stay_in_the_conversations_they_34246f3c" formatted="false">"Jūsų žinutės lieka pokalbiuose, kuriems priklauso, ir rodomos kaip nuo "</string>
     <string name="catalog_your_old_keys_are_gone_this_phone_be322585" formatted="false">Your old keys are gone. This phone has fresh ones.</string>
     <string name="catalog_your_password_26d745d4" formatted="false">Jūsų slaptažodis</string>
     <string name="catalog_your_phone_and_pc_show_six_digits_07bd977d" formatted="false">Your phone and PC show six digits. Compare them and cancel if they differ.</string>

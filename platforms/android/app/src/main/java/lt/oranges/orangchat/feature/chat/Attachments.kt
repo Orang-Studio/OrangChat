@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Schedule
@@ -43,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import android.graphics.BitmapFactory
@@ -190,6 +192,7 @@ fun ComposerAttachments(
     uploads: List<AttachmentDraftViewModel.PendingUpload>,
     onRemove: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onEditImage: ((AttachmentDraftViewModel.PendingUpload) -> Unit)? = null,
 ) {
     if (uploads.isEmpty()) return
     LazyRow(
@@ -197,7 +200,15 @@ fun ComposerAttachments(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(uploads, key = { it.key }) { upload ->
-            UploadChip(upload, onRemove = { onRemove(upload.key) })
+            UploadChip(
+                upload = upload,
+                onRemove = { onRemove(upload.key) },
+                onEditImage = if (upload.previewUri != null && onEditImage != null) {
+                    { onEditImage(upload) }
+                } else {
+                    null
+                },
+            )
         }
     }
 }
@@ -206,6 +217,7 @@ fun ComposerAttachments(
 private fun UploadChip(
     upload: AttachmentDraftViewModel.PendingUpload,
     onRemove: () -> Unit,
+    onEditImage: (() -> Unit)? = null,
 ) {
         val context = LocalContext.current
     val c = OrangTheme.colors
@@ -220,15 +232,36 @@ private fun UploadChip(
     ) {
         Row(verticalAlignment = Alignment.Top) {
             if (upload.previewUri != null) {
-                AsyncImage(
-                    model = upload.previewUri,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
+                Box(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(RoundedCornerShape(OrangRadius.md))
-                        .background(c.surface2),
-                )
+                        .background(c.surface2)
+                        .then(if (onEditImage != null) Modifier.clickable(onClick = onEditImage) else Modifier),
+                ) {
+                    AsyncImage(
+                        model = upload.previewUri,
+                        contentDescription = if (onEditImage != null) "Edit ${upload.name}" else null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    if (onEditImage != null) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .size(15.dp)
+                                .background(Color.Black.copy(alpha = 0.68f), RoundedCornerShape(topStart = 4.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Default.Edit,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(10.dp),
+                            )
+                        }
+                    }
+                }
             } else {
                 Box(
                     modifier = Modifier.size(36.dp).background(c.surface2, RoundedCornerShape(OrangRadius.md)),

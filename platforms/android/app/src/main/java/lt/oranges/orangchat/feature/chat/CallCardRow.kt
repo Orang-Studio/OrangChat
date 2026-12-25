@@ -66,15 +66,15 @@ fun CallCardRow(
     val caller = if (notice.callerId == selfId) "You" else message.author.displayName
 
     val title = when {
-        notice.live && notice.onCall.size > 1 -> AppStrings.get(context, R.string.catalog_ongoing_call_5ae739b8)
-        notice.live -> "$caller is calling"
+        notice.live && (notice.onCall.size > 1 || notice.ringing.isEmpty()) -> AppStrings.get(context, R.string.catalog_ongoing_call_5ae739b8)
+        notice.live -> if (notice.callerId == selfId) "You are calling" else "$caller is calling"
         notice.missed && notice.callerId == selfId -> AppStrings.get(context, R.string.catalog_no_answer_a9c16dd0)
         notice.missed -> AppStrings.get(context, R.string.catalog_missed_call_0200c293)
         notice.video -> "$caller started a video call"
         else -> "$caller started a call"
     }
     val detail = when {
-        notice.live && notice.onCall.size <= 1 -> "Ringing..."
+        notice.live && notice.onCall.size <= 1 && notice.ringing.isNotEmpty() -> "Ringing..."
         notice.live && notice.ringing.isNotEmpty() ->
             "${notice.onCall.size} on the call · ringing ${notice.ringing.size}"
         notice.live -> "${notice.onCall.size} on the call"

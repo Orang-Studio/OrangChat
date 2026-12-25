@@ -33,6 +33,8 @@ import lt.oranges.orangchat.ui.theme.OrangTheme
 import lt.oranges.orangchat.util.AppStrings
 import lt.oranges.orangchat.util.UpdateChannel
 
+const val GALLERY_ACCESS = true
+
 @Composable
 fun UpdateHost(gate: UpdateGate) {
     val context = LocalContext.current

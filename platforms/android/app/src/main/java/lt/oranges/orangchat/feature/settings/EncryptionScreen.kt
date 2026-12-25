@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import lt.oranges.orangchat.data.model.E2eeDevice
 import lt.oranges.orangchat.ui.components.ConfirmDialog
+import lt.oranges.orangchat.ui.components.DialogActions
 import lt.oranges.orangchat.util.formatShortRelativeTime
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -57,7 +58,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material3.Text
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.fillMaxSize
 import com.google.zxing.BarcodeFormat
@@ -317,53 +317,47 @@ fun EncryptionScreen(onBack: () -> Unit, vm: EncryptionViewModel = hiltViewModel
 
     if (eraseConfirm) {
         val lostDevice = state.deviceId == null
-        AlertDialog(
-            onDismissRequest = { eraseConfirm = false; deletionCode = "" },
-            title = { Text(str(R.string.catalog_erase_your_encryption_keys_e1ad1aa2), color = c.ink) },
-            text = {
-                Column {
-                    Text(
-                        str(R.string.catalog_every_message_already_in_your_encrypted_conversations_ae9912e3),
-                        color = c.danger,
-                        fontSize = 14.sp,
+        val dismiss = {
+            eraseConfirm = false
+            deletionCode = ""
+        }
+        OrangDialog(
+            onDismiss = dismiss,
+            title = str(R.string.catalog_erase_your_encryption_keys_e1ad1aa2),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    str(R.string.catalog_every_message_already_in_your_encrypted_conversations_ae9912e3),
+                    color = c.danger,
+                    fontSize = 14.sp,
+                )
+                Text(
+                    if (lostDevice) str(R.string.enc_schedule_warning) else str(R.string.enc_erase_now_warning),
+                    color = c.inkSecondary,
+                    fontSize = 14.sp,
+                )
+                if (lostDevice && state.hasTwoFactor) {
+                    OrangTextField(
+                        value = deletionCode,
+                        onValueChange = { value -> deletionCode = value.filter(Char::isDigit).take(8) },
+                        label = str(R.string.catalog_authentication_code_b4f3ff1d),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     )
-                    Text(
-                        if (lostDevice) str(R.string.enc_schedule_warning) else str(R.string.enc_erase_now_warning),
-                        color = c.inkSecondary,
-                        fontSize = 14.sp,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                    if (lostDevice && state.hasTwoFactor) {
-                        OrangTextField(
-                            value = deletionCode,
-                            onValueChange = { value -> deletionCode = value.filter(Char::isDigit).take(8) },
-                            label = str(R.string.catalog_authentication_code_b4f3ff1d),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.padding(top = 8.dp),
-                        )
-                    }
                 }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        eraseConfirm = false
-                        if (lostDevice) vm.requestKeyDeletion(deletionCode.takeIf(String::isNotBlank)) else vm.eraseKeysNow()
-                        deletionCode = ""
+                DialogActions(
+                    confirmText = if (lostDevice) str(R.string.catalog_schedule_the_erasure_a268e825)
+                    else str(R.string.catalog_erase_them_now_9964fd63),
+                    onConfirm = {
+                        if (lostDevice) vm.requestKeyDeletion(deletionCode.takeIf(String::isNotBlank))
+                        else vm.eraseKeysNow()
+                        dismiss()
                     },
-                ) {
-                    Text(
-                        if (lostDevice) str(R.string.catalog_schedule_the_erasure_a268e825) else str(R.string.catalog_erase_them_now_9964fd63),
-                        color = c.danger,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { eraseConfirm = false; deletionCode = "" }) {
-                    Text(str(R.string.catalog_cancel_77dfd213), color = c.inkSecondary)
-                }
-            },
-        )
+                    destructive = true,
+                    onDismiss = dismiss,
+                    cancelText = str(R.string.catalog_cancel_77dfd213),
+                )
+            }
+        }
     }
 
     revokeTarget?.let { (id, name) ->
@@ -522,7 +516,7 @@ private fun DeviceTransferDialog(
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             TransferProgress(progressStep)
             when (state.transferStep) {

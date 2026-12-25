@@ -16,10 +16,8 @@ object AppForegroundState {
     fun register() {
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) { isForeground = true }
-            override fun onStop(owner: LifecycleOwner) {
-                isForeground = false
-                visibleChannelId = null
-            }
+            // visibleChannelId survives backgrounding so the open chat is still known on resume.
+            override fun onStop(owner: LifecycleOwner) { isForeground = false }
         })
     }
 

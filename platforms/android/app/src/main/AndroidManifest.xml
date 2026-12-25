@@ -16,6 +16,13 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+
 
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
@@ -39,6 +46,13 @@
             android:name=".feature.chat.MediaPreviewActivity"
             android:exported="false"
             android:theme="@style/Theme.OrangChat.MediaPreview" />
+
+        <activity
+            android:name=".feature.chat.ImageEditorActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboard|keyboardHidden|uiMode"
+            android:exported="false"
+            android:theme="@style/Theme.OrangChat"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".MainActivity"

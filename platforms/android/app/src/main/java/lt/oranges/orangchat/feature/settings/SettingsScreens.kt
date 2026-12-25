@@ -20,11 +20,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.TextButton
 import lt.oranges.orangchat.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,7 +65,9 @@ import lt.oranges.orangchat.ui.components.Avatar
 import lt.oranges.orangchat.feature.transfer.QrLoginScanner
 import lt.oranges.orangchat.ui.components.ButtonSize
 import lt.oranges.orangchat.ui.components.ButtonVariant
+import lt.oranges.orangchat.ui.components.DialogActions
 import lt.oranges.orangchat.ui.components.OrangButton
+import lt.oranges.orangchat.ui.components.OrangDialog
 import lt.oranges.orangchat.ui.components.OrangTextField
 import lt.oranges.orangchat.ui.theme.OrangRadius
 import lt.oranges.orangchat.util.AppStrings
@@ -537,28 +537,28 @@ private fun PasskeysSection(self: SelfUser, vm: SettingsViewModel) {
     }
 
     renaming?.let { id ->
-        AlertDialog(
-            onDismissRequest = { if (!ui.busy) renaming = null },
-            title = { Text(AppStrings.get(context, R.string.catalog_rename_passkey_cb9298c9), color = c.ink) },
-            text = {
+        OrangDialog(
+            onDismiss = { renaming = null },
+            dismissible = !ui.busy,
+            title = AppStrings.get(context, R.string.catalog_rename_passkey_cb9298c9),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 OrangTextField(
                     value = renameDraft,
                     onValueChange = { renameDraft = it.take(60) },
                     label = AppStrings.get(context, R.string.catalog_name_709a2322),
+                    enabled = !ui.busy,
                 )
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = renameDraft.isNotBlank() && !ui.busy,
-                    onClick = { vm.renamePasskey(id, renameDraft.trim()) { renaming = null } },
-                ) { Text(AppStrings.get(context, R.string.catalog_rename_d3f4cb89), color = c.primary) }
-            },
-            dismissButton = {
-                TextButton(onClick = { renaming = null }) {
-                    Text(AppStrings.get(context, R.string.catalog_cancel_77dfd213), color = c.inkSecondary)
-                }
-            },
-        )
+                DialogActions(
+                    confirmText = AppStrings.get(context, R.string.catalog_rename_d3f4cb89),
+                    onConfirm = { vm.renamePasskey(id, renameDraft.trim()) { renaming = null } },
+                    onDismiss = { renaming = null },
+                    cancelText = AppStrings.get(context, R.string.catalog_cancel_77dfd213),
+                    enabled = renameDraft.isNotBlank(),
+                    loading = ui.busy,
+                )
+            }
+        }
     }
 }
 

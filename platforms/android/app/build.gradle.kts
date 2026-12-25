@@ -4,6 +4,7 @@ import java.util.Date
 import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.hilt)
@@ -24,22 +25,19 @@ val signingProps = Properties().apply {
 val hasSigning = signingProps.getProperty("storeFile")?.let { File(it).exists() } == true
 val klipyApiKey = localProps.getProperty("klipy.apiKey")
     ?: System.getenv("KLIPY_API_KEY").orEmpty()
+val storeShots = providers.gradleProperty("storeShots").isPresent
 val updateBaseUrl = "https://chat.oranges.lt/download/android"
 val updateDevBaseUrl = "$updateBaseUrl/dev"
 android {
     namespace = "lt.oranges.orangchat"
-    compileSdk {
-        version = release(37) {
-            minorApiLevel = 1
-        }
-    }
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "lt.oranges.orangchat"
         minSdk = 31
-        targetSdk = 35
-        versionCode = 96
-        versionName = "1.5.1"
+        targetSdk = 36
+        versionCode = 100
+        versionName = "1.5.3"
         buildConfigField("String", "KLIPY_API_KEY", "\"$klipyApiKey\"")
         vectorDrawables { useSupportLibrary = true }
     }
@@ -94,6 +92,13 @@ android {
         }
     }
 
+    // the app has its own language picker, so play has to install every language
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     flavorDimensions += "distribution"
     productFlavors {
         create("foss") {
@@ -108,6 +113,9 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
     }
     buildFeatures {
         compose = true
@@ -126,6 +134,23 @@ android {
     }
     lint {
         checkTestSources = false
+    }
+    // store pictures only render when asked, ./gradlew testPlayDebugUnitTest -PstoreShots
+    if (storeShots) {
+        sourceSets["test"].java.setSrcDirs(listOf("src/storeShots/java"))
+        testOptions.unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.maxHeapSize = "1536m"
+                it.systemProperty("storeShots.out", providers.gradleProperty("storeShots").get())
+                // nothing may reach the live server
+                for (scheme in listOf("http", "https")) {
+                    it.systemProperty("$scheme.proxyHost", "127.0.0.1")
+                    it.systemProperty("$scheme.proxyPort", "9")
+                }
+                it.systemProperty("storeShots.photos", file("src/storeShots/photos").path)
+            }
+        }
     }
 }
 
@@ -157,7 +182,10 @@ dependencies {
     implementation(libs.socketio.client)
     implementation(libs.firebase.messaging)
     implementation(libs.livekit.android)
-    implementation(libs.livekit.compose)
+    // its audio visualizer library is unused and has no 16 KB page support, which Google Play requires
+    implementation(libs.livekit.compose) {
+        exclude(group = "com.github.paramsen", module = "noise")
+    }
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.datasource)
     implementation(libs.media3.database)
@@ -176,7 +204,15 @@ dependencies {
     implementation(libs.androidx.camera.view)
     implementation(libs.androidx.appcompat)
     implementation(libs.image.cropper)
+    implementation(libs.photo.editor)
     testImplementation(libs.junit)
+    if (storeShots) {
+        testImplementation(platform(libs.androidx.compose.bom))
+        testImplementation(libs.androidx.ui.test.junit4)
+        testImplementation(libs.robolectric)
+        testImplementation(libs.roborazzi)
+        testImplementation(libs.roborazzi.compose)
+    }
 }
 
 val publishUpdate by tasks.registering {

@@ -224,10 +224,11 @@ private fun typingPreview(
 ): String? {
     if (typingIds.isEmpty()) return null
     if (!isGroup) return typingPhrase(typingTexts[typingIds.first()])?.let { "$it…" } ?: "typing…"
-    val typers = typingIds.mapNotNull { id ->
-        convo.participants.firstOrNull { it.id == id }?.displayName?.let { it to typingTexts[id] }
+    val typers = typingIds.map { id ->
+        val name = convo.participants.firstOrNull { it.id == id }?.displayName ?: "Someone"
+        name to typingTexts[id]
     }
-    return if (typers.isEmpty()) "typing…" else typingLabel(typers)
+    return typingLabel(typers)
 }
 
 @OptIn(ExperimentalFoundationApi::class)

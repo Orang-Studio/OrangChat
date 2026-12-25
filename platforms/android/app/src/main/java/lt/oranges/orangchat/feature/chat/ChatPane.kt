@@ -12,8 +12,8 @@ import android.app.KeyguardManager
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.view.inputmethod.InputMethodManager
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -85,13 +85,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddReaction
 import androidx.compose.material.icons.filled.AddTask
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.AttachFile
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.EmojiEmotions
@@ -104,7 +105,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.CircularProgressIndicator
@@ -313,29 +313,31 @@ private const val JUMP_MAX_INITIAL_WAITS = 50
 
 private const val JUMP_MISSING_NOTICE_MS = 4_000L
 
-private const val JUMP_VIEWPORT_FRACTION = 0.72f
-
-private fun LazyListState.jumpOffset(): Int =
-    (layoutInfo.viewportSize.height * JUMP_VIEWPORT_FRACTION).toInt()
-
-private fun LazyListState.topOffsetFor(index: Int): Int {
-    val viewport = layoutInfo.viewportSize.height
+private fun LazyListState.centerOffsetFor(index: Int): Int {
+    val info = layoutInfo
+    val viewport = (info.viewportEndOffset - info.viewportStartOffset)
+        .takeIf { it > 0 } ?: info.viewportSize.height
     if (viewport <= 0) return 0
-    val row = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
-        ?: return jumpOffset()
-    return (viewport - row.size).coerceAtLeast(0)
+    val rowSize = info.visibleItemsInfo.firstOrNull { it.index == index }?.size
+        ?: (viewport / 6)
+    // In reverseLayout = true, index 0 sits at the bottom (layout start) and
+    // negative scrollOffset shifts the item upward into the viewport.
+    return -((viewport - rowSize) / 2).coerceAtLeast(0)
 }
 
-private suspend fun LazyListState.scrollRowToTop(index: Int, animate: Boolean) {
+private suspend fun LazyListState.scrollRowToCenter(index: Int, animate: Boolean) {
     val visible = layoutInfo.visibleItemsInfo.any { it.index == index }
     if (animate && visible) {
-        animateScrollToItem(index, topOffsetFor(index))
+        animateScrollToItem(index, centerOffsetFor(index))
         return
     }
-    scrollToItem(index)
-    snapshotFlow { layoutInfo.visibleItemsInfo.any { it.index == index } }
-        .first { it }
-    scrollToItem(index, topOffsetFor(index))
+    scrollToItem(index, centerOffsetFor(index))
+    withTimeoutOrNull(800L) {
+        snapshotFlow { layoutInfo.visibleItemsInfo.any { it.index == index } }
+            .first { it }
+    }
+    // Re-center once the row's measured height is known in layoutInfo.
+    scrollToItem(index, centerOffsetFor(index))
 }
 
 private data class MessageRowData(
@@ -507,6 +509,9 @@ fun ChatPane(
     }
     var lastObservedNewestId by remember(channelId) { mutableStateOf(newestId) }
     var hasNewMessages by remember(channelId) { mutableStateOf(false) }
+    var localJumpTarget by remember(channelId) { mutableStateOf<String?>(null) }
+    var activeJumpInProgress by remember(channelId) { mutableStateOf(false) }
+    val activeJumpTarget = localJumpTarget ?: jumpToMessageId
     LaunchedEffect(newestId) {
         if (
             newestId != null &&
@@ -517,7 +522,7 @@ fun ChatPane(
             hasNewMessages = true
         }
         lastObservedNewestId = newestId
-        if (newestId != null && !awayFromBottom) {
+        if (newestId != null && !awayFromBottom && !activeJumpInProgress && activeJumpTarget == null) {
             if (reducedMotion) listState.scrollToItem(0) else listState.animateScrollToItem(0)
         }
     }
@@ -537,34 +542,44 @@ fun ChatPane(
     val liveRows by rememberUpdatedState(rows)
     val liveHasOlder by rememberUpdatedState(hasOlder)
     val liveLoadingOlder by rememberUpdatedState(loadingOlder)
-    LaunchedEffect(jumpToMessageId, channelId) {
-        val target = jumpToMessageId ?: return@LaunchedEffect
+    LaunchedEffect(activeJumpTarget, channelId) {
+        val target = activeJumpTarget ?: return@LaunchedEffect
+        val isLocal = localJumpTarget == target
+        activeJumpInProgress = true
         jumpMissing = false
         var pagesAsked = 0
         var waitedForFirstPage = 0
         var landed = false
-        while (pagesAsked <= JUMP_MAX_PAGES) {
-            val index = liveRows.indexOfFirst { it.message.id == target }
-            if (index >= 0) {
-                listState.scrollRowToTop(index, animate = false)
-                highlightedId = target
-                landed = true
-                break
-            }
-            if (liveRows.isEmpty()) {
-                if (waitedForFirstPage++ >= JUMP_MAX_INITIAL_WAITS) break
+        try {
+            while (pagesAsked <= JUMP_MAX_PAGES) {
+                val index = liveRows.indexOfFirst { it.message.id == target }
+                if (index >= 0) {
+                    listState.scrollRowToCenter(index, animate = isLocal && !reducedMotion)
+                    highlightedId = target
+                    landed = true
+                    break
+                }
+                if (liveRows.isEmpty()) {
+                    if (waitedForFirstPage++ >= JUMP_MAX_INITIAL_WAITS) break
+                    delay(JUMP_POLL_MS)
+                    continue
+                }
+                if (!liveHasOlder) break
+                if (!liveLoadingOlder) {
+                    onLoadOlder()
+                    pagesAsked++
+                }
                 delay(JUMP_POLL_MS)
-                continue
             }
-            if (!liveHasOlder) break
-            if (!liveLoadingOlder) {
-                onLoadOlder()
-                pagesAsked++
+            if (!landed) jumpMissing = true
+        } finally {
+            activeJumpInProgress = false
+            if (isLocal) {
+                localJumpTarget = null
+            } else {
+                onJumpHandled()
             }
-            delay(JUMP_POLL_MS)
         }
-        if (!landed) jumpMissing = true
-        onJumpHandled()
     }
     LaunchedEffect(jumpMissing) {
         if (jumpMissing) {
@@ -589,6 +604,9 @@ fun ChatPane(
     }
 
     var replyTo by remember(channelId) { mutableStateOf<Message?>(null) }
+    var editingMessage by remember(channelId) { mutableStateOf<Message?>(null) }
+    var editSaving by remember(channelId) { mutableStateOf(false) }
+    var editError by remember(channelId) { mutableStateOf<String?>(null) }
     var encryptionOpen by remember(channelId) { mutableStateOf(false) }
     val context = LocalContext.current
     val relaxStrict = rememberLauncherForActivityResult(
@@ -597,15 +615,19 @@ fun ChatPane(
         if (result.resultCode == Activity.RESULT_OK) onSetStrict?.invoke(false)
     }
 
+    BackHandler(enabled = (editingMessage != null && !editSaving) || replyTo != null) {
+        when {
+            editingMessage != null && !editSaving -> {
+                editingMessage = null
+                editError = null
+            }
+            replyTo != null -> replyTo = null
+        }
+    }
+
     val jumpScope = rememberCoroutineScope()
     val jumpToMessage: (String) -> Unit = { id ->
-        val index = rows.indexOfFirst { it.message.id == id }
-        if (index >= 0) {
-            jumpScope.launch {
-                listState.scrollRowToTop(index, animate = !reducedMotion)
-                highlightedId = id
-            }
-        }
+        localJumpTarget = id
     }
     val jumpToLatest: () -> Unit = {
         hasNewMessages = false
@@ -769,7 +791,10 @@ fun ChatPane(
             )
         }
 
-        val typers = typingUserIds.mapNotNull { id -> nameOf(id)?.let { it to typingTexts[id] } }
+        val typers = typingUserIds.map { id -> (nameOf(id) ?: "Someone") to typingTexts[id] }
+        val activeTypingText = typingLabel(typers)
+        var lastTypingLabel by remember(channelId) { mutableStateOf("") }
+        if (activeTypingText.isNotEmpty()) lastTypingLabel = activeTypingText
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
             if (backgroundUrl != null) {
@@ -830,9 +855,22 @@ fun ChatPane(
                             repliedTo = message.replyToId?.let { id -> messages.firstOrNull { it.id == id } },
                             highlighted = message.id == highlightedId,
                             replyingTo = replyTo?.id == message.id,
+                            editing = editingMessage?.id == message.id,
                             onJumpToMessage = jumpToMessage,
-                            onReply = { replyTo = it },
-                            onEdit = onEdit,
+                            onReply = {
+                                if (!editSaving) {
+                                    editingMessage = null
+                                    editError = null
+                                    replyTo = it
+                                }
+                            },
+                            onStartEdit = {
+                                if (!editSaving) {
+                                    replyTo = null
+                                    editError = null
+                                    editingMessage = it
+                                }
+                            },
                             onDelete = onDelete,
                             onReport = { reportTarget = it },
                             onReact = onReact,
@@ -950,43 +988,9 @@ fun ChatPane(
                 shrinkVertically(tween(140)) + fadeOut(tween(100))
             },
         ) {
-            TypingRow(label = typingLabel(typers), reducedMotion = reducedMotion)
+            TypingRow(label = activeTypingText.ifEmpty { lastTypingLabel }, reducedMotion = reducedMotion)
         }
 
-        replyTo?.let { target ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(c.surface3)
-                    .padding(start = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.Reply,
-                    contentDescription = null,
-                    tint = c.inkMuted,
-                    modifier = Modifier.size(14.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = "Replying to ${nameOf(target.author.id) ?: target.author.displayName}",
-                    color = c.inkSecondary,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    Icons.Default.Close,
-                    contentDescription = AppStrings.get(context, R.string.catalog_cancel_reply_bd62d2dd),
-                    tint = c.inkMuted,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .size(16.dp)
-                        .clickable { replyTo = null },
-                )
-            }
-        }
         key(channelId) {
             Composer(
                 onSend = { content, attachmentIds, sealedAttachments, pendingAttachments, awaitUploads ->
@@ -999,6 +1003,35 @@ fun ChatPane(
                 emojiGroups = emojiGroups,
                 members = members,
                 overlay = overlay,
+                replyTo = replyTo,
+                replyAuthorName = replyTo?.let { nameOf(it.author.id) ?: it.author.displayName },
+                onCancelReply = { replyTo = null },
+                onJumpToMessage = jumpToMessage,
+                editingMessage = editingMessage,
+                editSaving = editSaving,
+                editError = editError,
+                onCancelEdit = {
+                    if (!editSaving) {
+                        editingMessage = null
+                        editError = null
+                    }
+                },
+                onSaveEdit = { target, content ->
+                    editError = null
+                    if (content == target.content) {
+                        editingMessage = null
+                    } else {
+                        editSaving = true
+                        onEdit(target.id, content) { error ->
+                            editSaving = false
+                            if (error == null) {
+                                editingMessage = null
+                            } else {
+                                editError = error
+                            }
+                        }
+                    }
+                },
             )
         }
     }
@@ -1031,8 +1064,18 @@ fun ChatPane(
     }
 
     reportTarget?.let { target ->
-        AlertDialog(
-            onDismissRequest = {
+        val reportCategories = remember {
+            listOf(
+                "Spam",
+                "Abuse or harassment",
+                "Harmful misinformation or violence",
+                "Exposing private identifying information",
+                "Something else",
+            )
+        }
+        var selectedCategory by remember(target.id) { mutableStateOf<String?>(null) }
+        OrangDialog(
+            onDismiss = {
                 if (!reportSending) {
                     reportTarget = null
                     reportReason = ""
@@ -1040,105 +1083,174 @@ fun ChatPane(
                     reportSent = false
                 }
             },
-            title = {
-                Text(
-                    if (reportSent) AppStrings.get(context, R.string.catalog_report_received_2568a541) else AppStrings.get(context, R.string.catalog_report_message_babfeaf5),
-                    color = c.ink,
-                )
+            title = if (reportSent) {
+                AppStrings.get(context, R.string.catalog_report_received_2568a541)
+            } else {
+                AppStrings.get(context, R.string.catalog_report_message_babfeaf5)
             },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (reportSent) {
-                        Text(
-                            if (target.ciphertext != null) {
-                                "Only this message was disclosed. OrangChat verified its encryption tag and sender-device signature; the rest of the conversation remains private."
-                            } else {
-                                "The message was preserved for review."
-                            },
-                            color = c.inkSecondary,
-                            fontSize = 14.sp,
-                        )
-                    } else {
-                        Text(
-                            "Report ${target.author.displayName}'s message for review?",
-                            color = c.inkSecondary,
-                            fontSize = 14.sp,
-                        )
-                        Text(
-                            target.content.ifBlank { "Attachment-only message" },
-                            color = c.ink,
-                            fontSize = 13.sp,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(c.surface1, RoundedCornerShape(12.dp))
-                                .padding(12.dp),
-                        )
+            description = if (reportSent) {
+                null
+            } else {
+                "Select an option that best describes the problem."
+            },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (reportSent) {
+                    Text(
                         if (target.ciphertext != null) {
-                            Text(
-                                AppStrings.get(context, R.string.catalog_reporting_reveals_this_one_decrypted_message_and_1e7d77a7),
-                                color = c.inkMuted,
-                                fontSize = 12.sp,
-                            )
-                        }
-                        OrangTextField(
-                            value = reportReason,
-                            onValueChange = { reportReason = it.take(1000) },
-                            label = AppStrings.get(context, R.string.catalog_what_happened_optional_9a81bdcf),
-                            placeholder = AppStrings.get(context, R.string.catalog_add_context_for_the_reviewer_e44f9147),
-                        )
-                        Text(
-                            "${reportReason.length}/1000",
-                            color = c.inkMuted,
-                            fontSize = 11.sp,
-                            modifier = Modifier.align(Alignment.End),
-                        )
-                        reportError?.let { Text(it, color = c.danger, fontSize = 12.sp) }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = !reportSending,
-                    onClick = {
-                        if (reportSent) {
-                            reportTarget = null
-                            reportReason = ""
-                            reportSent = false
+                            "Only this message was disclosed. OrangChat verified its encryption tag and sender-device signature; the rest of the conversation remains private."
                         } else {
-                            reportSending = true
-                            reportError = null
-                            onReport(target, reportReason) { error ->
-                                reportSending = false
-                                reportError = error
-                                reportSent = error == null
-                            }
-                        }
-                    },
-                ) {
-                    if (reportSending) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = c.danger,
-                        )
-                    } else {
-                        Text(if (reportSent) "Done" else AppStrings.get(context, R.string.catalog_send_report_a5b32af9), color = if (reportSent) c.primary else c.danger)
-                    }
-                }
-            },
-            dismissButton = if (reportSent) null else {
-                {
-                    TextButton(
-                        enabled = !reportSending,
+                            "The message was preserved for review."
+                        },
+                        color = c.inkSecondary,
+                        fontSize = 14.sp,
+                    )
+                    OrangButton(
+                        text = "Done",
                         onClick = {
                             reportTarget = null
                             reportReason = ""
-                            reportError = null
+                            reportSent = false
                         },
-                    ) { Text("Cancel", color = c.inkSecondary) }
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    Text(
+                        "Selected Message",
+                        color = c.inkSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(c.surface3, RoundedCornerShape(14.dp))
+                            .border(1.dp, c.border, RoundedCornerShape(14.dp))
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Avatar(target.author, size = 34.dp)
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(
+                                    nameOf(target.author.id) ?: target.author.displayName,
+                                    color = c.ink,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    formatMessageTime(target.createdAt),
+                                    color = c.inkMuted,
+                                    fontSize = 11.sp,
+                                )
+                            }
+                            Text(
+                                target.content.ifBlank { "Attachment-only message" },
+                                color = c.inkSecondary,
+                                fontSize = 13.sp,
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        reportCategories.forEach { category ->
+                            val picked = selectedCategory == category
+                            val rowShape = RoundedCornerShape(14.dp)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(rowShape)
+                                    .background(if (picked) c.primary.copy(alpha = 0.14f) else c.surface3)
+                                    .border(
+                                        1.dp,
+                                        if (picked) c.primary else c.border.copy(alpha = 0.7f),
+                                        rowShape,
+                                    )
+                                    .clickable(enabled = !reportSending) {
+                                        selectedCategory = if (picked) null else category
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    category,
+                                    color = c.ink,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Icon(
+                                    if (picked) Icons.Default.Check else Icons.Default.ChevronRight,
+                                    contentDescription = null,
+                                    tint = if (picked) c.primary else c.inkMuted,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    if (target.ciphertext != null) {
+                        Text(
+                            AppStrings.get(context, R.string.catalog_reporting_reveals_this_one_decrypted_message_and_1e7d77a7),
+                            color = c.inkMuted,
+                            fontSize = 12.sp,
+                        )
+                    }
+
+                    OrangTextField(
+                        value = reportReason,
+                        onValueChange = { reportReason = it.take(1000) },
+                        label = AppStrings.get(context, R.string.catalog_what_happened_optional_9a81bdcf),
+                        placeholder = AppStrings.get(context, R.string.catalog_add_context_for_the_reviewer_e44f9147),
+                    )
+                    reportError?.let { Text(it, color = c.danger, fontSize = 12.sp) }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OrangButton(
+                            text = AppStrings.get(context, R.string.catalog_send_report_a5b32af9),
+                            onClick = {
+                                reportSending = true
+                                reportError = null
+                                val combined = buildString {
+                                    selectedCategory?.let { append(it) }
+                                    val extra = reportReason.trim()
+                                    if (extra.isNotEmpty()) {
+                                        if (isNotEmpty()) append(": ")
+                                        append(extra)
+                                    }
+                                }.take(1000)
+                                onReport(target, combined) { error ->
+                                    reportSending = false
+                                    reportError = error
+                                    reportSent = error == null
+                                }
+                            },
+                            variant = ButtonVariant.Danger,
+                            enabled = !reportSending,
+                            loading = reportSending,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        OrangButton(
+                            text = "Cancel",
+                            onClick = {
+                                reportTarget = null
+                                reportReason = ""
+                                reportError = null
+                            },
+                            variant = ButtonVariant.Secondary,
+                            enabled = !reportSending,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
-            },
-        )
+            }
+        }
     }
 
     if (contactScannerOpen) {
@@ -1160,79 +1272,67 @@ fun ChatPane(
 
     scannedContactCode?.let { raw ->
         val contact = headerUser
-        AlertDialog(
-            onDismissRequest = {
+        OrangDialog(
+            onDismiss = {
                 if (!contactVerifyBusy) {
                     scannedContactCode = null
                     contactVerifyError = null
                     contactVerified = false
                 }
             },
-            title = {
+            title = if (contactVerified) {
+                "Checked"
+            } else {
+                "Is this ${contact?.displayName ?: AppStrings.get(context, R.string.catalog_the_right_person_3860646e)}?"
+            },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     if (contactVerified) {
-                        "Checked"
+                        "This phone will remember the lock you saw in person, so a swapped one no longer matches. Now show them your own code - one scan only proves one direction."
                     } else {
-                        "Is this ${contact?.displayName ?: AppStrings.get(context, R.string.catalog_the_right_person_3860646e)}?"
+                        "This phone will remember the lock on that code as theirs, and warn you if it ever changes. Only continue if this person showed you the code themselves."
                     },
-                    color = c.ink,
+                    color = c.inkSecondary,
+                    fontSize = 14.sp,
                 )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        if (contactVerified) {
-                            "This phone will remember the lock you saw in person, so a swapped one no longer matches. Now show them your own code - one scan only proves one direction."
-                        } else {
-                            "This phone will remember the lock on that code as theirs, and warn you if it ever changes. Only continue if this person showed you the code themselves."
-                        },
-                        color = c.inkSecondary,
-                        fontSize = 14.sp,
-                    )
-                    contactVerifyError?.let { Text(it, color = c.danger, fontSize = 12.sp) }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    enabled = !contactVerifyBusy && contact != null && onVerifyContact != null,
-                    onClick = {
-                        if (contactVerified) {
-                            scannedContactCode = null
-                            contactVerified = false
-                        } else if (contact != null && onVerifyContact != null) {
-                            contactVerifyBusy = true
-                            contactVerifyError = null
-                            onVerifyContact(raw, contact.id) { ok, error ->
-                                contactVerifyBusy = false
-                                contactVerifyError = error
-                                contactVerified = ok
+                contactVerifyError?.let { Text(it, color = c.danger, fontSize = 12.sp) }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OrangButton(
+                        text = if (contactVerified) "Done" else AppStrings.get(context, R.string.catalog_yes_that_s_them_03f398c0),
+                        onClick = {
+                            if (contactVerified) {
+                                scannedContactCode = null
+                                contactVerified = false
+                            } else if (contact != null && onVerifyContact != null) {
+                                contactVerifyBusy = true
+                                contactVerifyError = null
+                                onVerifyContact(raw, contact.id) { ok, error ->
+                                    contactVerifyBusy = false
+                                    contactVerifyError = error
+                                    contactVerified = ok
+                                }
                             }
-                        }
-                    },
-                ) {
-                    if (contactVerifyBusy) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = c.primary,
+                        },
+                        enabled = !contactVerifyBusy && contact != null && onVerifyContact != null,
+                        loading = contactVerifyBusy,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (!contactVerified) {
+                        OrangButton(
+                            text = "Cancel",
+                            onClick = {
+                                scannedContactCode = null
+                                contactVerifyError = null
+                            },
+                            variant = ButtonVariant.Secondary,
+                            enabled = !contactVerifyBusy,
+                            modifier = Modifier.fillMaxWidth(),
                         )
-                    } else {
-                        Text(if (contactVerified) "Done" else AppStrings.get(context, R.string.catalog_yes_that_s_them_03f398c0), color = c.primary)
                     }
                 }
-            },
-            dismissButton = if (contactVerified) null else {
-                {
-                    TextButton(
-                        enabled = !contactVerifyBusy,
-                        onClick = {
-                            scannedContactCode = null
-                            contactVerifyError = null
-                        },
-                    ) { Text("Cancel", color = c.inkSecondary) }
-                }
-            },
-        )
+            }
+        }
     }
 }
 
@@ -1392,9 +1492,10 @@ private fun MessageRow(
     repliedTo: Message?,
     highlighted: Boolean,
     replyingTo: Boolean,
+    editing: Boolean = false,
     onJumpToMessage: (String) -> Unit,
     onReply: (Message) -> Unit,
-    onEdit: (String, String, (String?) -> Unit) -> Unit,
+    onStartEdit: (Message) -> Unit,
     onDelete: (String) -> Unit,
     onReport: (Message) -> Unit,
     onReact: (Message, String) -> Unit,
@@ -1444,9 +1545,6 @@ private fun MessageRow(
         }
     }
     var menuOpen by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf(false) }
-    var editSaving by remember(message.id) { mutableStateOf(false) }
-    var editError by remember(message.id) { mutableStateOf<String?>(null) }
     var emojiOpen by remember { mutableStateOf(false) }
     val isMine = message.author.id == selfId
     val clipboard = LocalClipboardManager.current
@@ -1485,6 +1583,7 @@ private fun MessageRow(
         else -> c.surface2
     }
     val restTint = when {
+        editing -> c.primary.copy(alpha = 0.14f)
         replyingTo -> c.primary.copy(alpha = 0.11f)
         pinged -> c.primary.copy(alpha = 0.08f)
         else -> c.primary.copy(alpha = 0f)
@@ -1531,7 +1630,7 @@ private fun MessageRow(
                 },
             )
             .then(
-                if (replyingTo || pinged) {
+                if (editing || replyingTo || pinged) {
                     Modifier.shadow(
                         elevation = 8.dp,
                         shape = if (plated) plateShape else RoundedCornerShape(OrangRadius.md),
@@ -1557,9 +1656,7 @@ private fun MessageRow(
                         when {
                             isMine && x <= -editPx -> {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                editError = null
-                                editSaving = false
-                                editing = true
+                                onStartEdit(message)
                             }
                             x <= -replyPx -> {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -1672,55 +1769,24 @@ private fun MessageRow(
                     }
                 }
             }
-            if (editing) {
-                MessageEditForm(
-                    initial = message.content,
-                    allowEmpty = message.attachments.isNotEmpty(),
-                    saving = editSaving,
-                    error = editError,
-                    onCancel = {
-                        if (!editSaving) {
-                            editError = null
-                            editing = false
-                        }
-                    },
-                    onSave = { content ->
-                        editError = null
-                        if (content == message.content) {
-                            editing = false
-                        } else {
-                            editSaving = true
-                            onEdit(message.id, content) { error ->
-                                editSaving = false
-                                if (error == null) {
-                                    editing = false
-                                } else {
-                                    editError = error
-                                }
-                            }
-                        }
+            if (message.content.isNotBlank()) {
+                MessageText(
+                    content = message.content,
+                    mentionNames = mentionNames,
+                    mentionUsers = mentionUsers,
+                    selfId = selfId,
+                    emojis = renderEmojis,
+                    fontSize = 15.sp,
+                    color = if (failed || message.isUnreadable()) c.danger else null,
+                    onMentionClick = { userId ->
+                        members.firstOrNull { it.userId == userId }?.user?.let(onOpenProfile)
                     },
                 )
-            } else {
-                if (message.content.isNotBlank()) {
-                    MessageText(
-                        content = message.content,
-                        mentionNames = mentionNames,
-                        mentionUsers = mentionUsers,
-                        selfId = selfId,
-                        emojis = renderEmojis,
-                        fontSize = 15.sp,
-                        color = if (failed || message.isUnreadable()) c.danger else null,
-                        onMentionClick = { userId ->
-                            members.firstOrNull { it.userId == userId }?.user?.let(onOpenProfile)
-                        },
-                    )
-                    if (!message.isUnreadable() && detectChessContent(message.content)) {
-                        OrangMateInlineChip()
-                    }
+                if (!message.isUnreadable() && detectChessContent(message.content)) {
+                    OrangMateInlineChip()
                 }
-                MessageAttachments(message.attachments, uploads = uploadsByKey)
             }
+            MessageAttachments(message.attachments, uploads = uploadsByKey)
             if (message.reactions.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
                 val chipShape = RoundedCornerShape(OrangRadius.xl)
@@ -1818,11 +1884,7 @@ private fun MessageRow(
                         },
                     )
                     if (isMine) {
-                        add(MenuItem("Edit", Icons.Default.Edit) {
-                            editError = null
-                            editSaving = false
-                            editing = true
-                        })
+                        add(MenuItem("Edit", Icons.Default.Edit) { onStartEdit(message) })
                         add(MenuItem("Delete", Icons.Default.Delete, destructive = true) { onDelete(message.id) })
                     } else {
                         add(
@@ -1851,87 +1913,6 @@ private fun FailedMessageAction(label: String, tint: Color, onClick: () -> Unit)
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 4.dp),
     )
-}
-
-@Composable
-private fun MessageEditForm(
-    initial: String,
-    allowEmpty: Boolean,
-    saving: Boolean,
-    error: String?,
-    onCancel: () -> Unit,
-    onSave: (String) -> Unit,
-) {
-        val context = LocalContext.current
-    val c = OrangTheme.colors
-    val textState = rememberTextFieldState(initial)
-    val focusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(initial) {
-        if (!saving) textState.setTextAndPlaceCursorAtEnd(initial)
-    }
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
-
-    val content = textState.text.toString().trim()
-    val canSave = !saving && (content.isNotEmpty() || allowEmpty)
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(AppStrings.get(context, R.string.catalog_edit_message_96116a52), color = c.inkSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(c.surface3, RoundedCornerShape(OrangRadius.lg))
-                .border(1.dp, if (error == null) c.border else c.danger, RoundedCornerShape(OrangRadius.lg))
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-        ) {
-            BasicTextField(
-                state = textState,
-                textStyle = TextStyle(color = c.ink, fontSize = 14.sp),
-                cursorBrush = SolidColor(c.primary),
-                lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 6),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester)
-                    .onPreviewKeyEvent { event ->
-                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                        when {
-                            event.key == Key.Escape -> {
-                                onCancel()
-                                true
-                            }
-                            event.key == Key.Enter && !event.isShiftPressed -> {
-                                if (canSave) onSave(content)
-                                true
-                            }
-                            else -> false
-                        }
-                    },
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            error?.let {
-                Text(it, color = c.danger, fontSize = 11.sp, modifier = Modifier.weight(1f))
-            } ?: Text(AppStrings.get(context, R.string.catalog_enter_to_save_shift_enter_for_a_74c26ca9), color = c.inkMuted, fontSize = 11.sp, modifier = Modifier.weight(1f))
-            OrangButton(
-                text = "Cancel",
-                onClick = onCancel,
-                variant = ButtonVariant.Ghost,
-                size = ButtonSize.Sm,
-                enabled = !saving,
-            )
-            Spacer(Modifier.width(4.dp))
-            OrangButton(
-                text = "Save",
-                onClick = { onSave(content) },
-                size = ButtonSize.Sm,
-                enabled = canSave,
-                loading = saving,
-            )
-        }
-    }
 }
 
 private data class MentionQuery(val start: Int, val query: String)
@@ -1972,6 +1953,15 @@ private fun Composer(
     emojiGroups: List<CustomEmojiGroup> = emptyList(),
     members: List<ServerMember> = emptyList(),
     overlay: MutableState<ChatOverlay?>? = null,
+    replyTo: Message? = null,
+    replyAuthorName: String? = null,
+    onCancelReply: () -> Unit = {},
+    onJumpToMessage: (String) -> Unit = {},
+    editingMessage: Message? = null,
+    editSaving: Boolean = false,
+    editError: String? = null,
+    onCancelEdit: () -> Unit = {},
+    onSaveEdit: (Message, String) -> Unit = { _, _ -> },
     drafts: AttachmentDraftViewModel = hiltViewModel(),
     textDrafts: MessageDraftViewModel = hiltViewModel(),
     assistantVm: ComposerAssistantViewModel = hiltViewModel(),
@@ -1981,7 +1971,13 @@ private fun Composer(
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     var pickerOpen by remember { mutableStateOf(false) }
+    var mediaDrawerOpen by remember(channelId) { mutableStateOf(false) }
     var holdPickerSpace by remember { mutableStateOf(false) }
+    var savedComposeDraft by remember(channelId) { mutableStateOf<String?>(null) }
+    var activeEditId by remember(channelId) { mutableStateOf<String?>(null) }
+    var suppressNextTyping by remember(channelId) { mutableStateOf(false) }
+    var lastTypingSent by remember(channelId) { mutableStateOf(0L) }
+    val isEditing = editingMessage != null
     val context = LocalContext.current
     val density = LocalDensity.current
     val orientation = LocalConfiguration.current.orientation
@@ -2012,22 +2008,50 @@ private fun Composer(
     var recordingError by remember(channelId) { mutableStateOf<String?>(null) }
     var autoSendVoiceKey by remember(channelId) { mutableStateOf<String?>(null) }
     val voiceColors = orangVoiceRecorderColors()
-    var attachmentMenuOpen by remember(channelId) { mutableStateOf(false) }
-    var attachRequested by remember(channelId) { mutableStateOf(false) }
-    LaunchedEffect(attachRequested) {
-        if (attachRequested) {
-            pickerOpen = false
-            keyboard?.hide()
-            withTimeoutOrNull(600) { snapshotFlow { ime.getBottom(density) }.first { it == 0 } }
-            attachmentMenuOpen = true
-            attachRequested = false
-        }
-    }
     var pendingCameraUri by remember(channelId) { mutableStateOf<Uri?>(null) }
+    var editingUploadKey by remember(channelId) { mutableStateOf<String?>(null) }
     var tokenWarning by remember(channelId) { mutableStateOf<PastedTokenKind?>(null) }
     var acknowledgedTokenContent by remember(channelId) { mutableStateOf<String?>(null) }
     var dismissedCalcKey by remember(channelId) { mutableStateOf<String?>(null) }
     var dismissedInstaUrl by remember(channelId) { mutableStateOf<String?>(null) }
+
+    val editStagedImageLauncher = rememberLauncherForActivityResult(EditImageContract()) { editedUri ->
+        val oldKey = editingUploadKey
+        editingUploadKey = null
+        if (editedUri != null && oldKey != null) {
+            drafts.replace(oldKey, editedUri, channelId, temporary = true)
+        }
+    }
+
+    LaunchedEffect(editingMessage?.id) {
+        val target = editingMessage
+        if (target != null) {
+            if (activeEditId == null) {
+                savedComposeDraft = textState.text.toString()
+            }
+            activeEditId = target.id
+            mediaDrawerOpen = false
+            pickerOpen = false
+            suppressNextTyping = true
+            textState.setTextAndPlaceCursorAtEnd(target.content)
+            focusRequester.requestFocus()
+            keyboard?.show()
+        } else if (activeEditId != null) {
+            activeEditId = null
+            suppressNextTyping = true
+            textState.setTextAndPlaceCursorAtEnd(savedComposeDraft.orEmpty())
+            savedComposeDraft = null
+        }
+    }
+
+    LaunchedEffect(replyTo?.id) {
+        if (replyTo != null && editingMessage == null) {
+            mediaDrawerOpen = false
+            pickerOpen = false
+            focusRequester.requestFocus()
+            keyboard?.show()
+        }
+    }
     var dismissedMoveKey by remember(channelId) { mutableStateOf<String?>(null) }
     var dismissedMateText by remember(channelId) { mutableStateOf<String?>(null) }
     val instaBusy by assistantVm.instaBusy.collectAsState()
@@ -2136,7 +2160,8 @@ private fun Composer(
     LaunchedEffect(channelId) {
         if (channelId != null) {
             val saved = textDrafts.load(channelId)
-            if (saved.isNotEmpty() && textState.text.isEmpty()) {
+            if (saved.isNotEmpty() && textState.text.isEmpty() && editingMessage == null) {
+                suppressNextTyping = true
                 textState.setTextAndPlaceCursorAtEnd(saved)
             }
         }
@@ -2188,7 +2213,6 @@ private fun Composer(
                 replace(q.start, caret, "${suggestion.insert} ")
                 selection = TextRange(q.start + suggestion.insert.length + 1)
             }
-            onTyping()
         }
     }
 
@@ -2218,12 +2242,8 @@ private fun Composer(
         }
     }
 
-    val picker = rememberLauncherForActivityResult(
+    val filePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetMultipleContents(),
-    ) { uris -> drafts.add(uris, channelId) }
-
-    val photoPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickMultipleVisualMedia(10),
     ) { uris ->
         if (uris.isNotEmpty()) drafts.add(uris, channelId)
     }
@@ -2246,11 +2266,16 @@ private fun Composer(
         }
     }
 
+    val liveIsEditing by rememberUpdatedState(isEditing)
     LaunchedEffect(channelId) {
-        var lastTypingSent = 0L
         snapshotFlow { textState.text.toString() }
             .drop(1)
             .collect { text ->
+                if (suppressNextTyping) {
+                    suppressNextTyping = false
+                    return@collect
+                }
+                if (liveIsEditing) return@collect
                 val now = System.currentTimeMillis()
                 if (text.isNotEmpty() && now - lastTypingSent > TYPING_THROTTLE_MS) {
                     lastTypingSent = now
@@ -2287,7 +2312,7 @@ private fun Composer(
     if (channelId != null) {
         DisposableEffect(channelId) {
             onDispose {
-                val content = textState.text.toString().trim()
+                val content = (if (liveIsEditing) savedComposeDraft.orEmpty() else textState.text.toString()).trim()
                 if (content.isEmpty()) textDrafts.clear(channelId)
                 else textDrafts.saveNow(channelId, content)
                 voiceState.forceCancel()
@@ -2311,8 +2336,16 @@ private fun Composer(
                 onPick = pickEmoji,
             )
         }
-        if (channelId != null) {
-            ComposerAttachments(uploads = visibleUploads, onRemove = drafts::remove)
+        if (channelId != null && !isEditing) {
+            ComposerAttachments(
+                uploads = visibleUploads,
+                onRemove = drafts::remove,
+                onEditImage = { upload ->
+                    val uri = upload.previewUri ?: return@ComposerAttachments
+                    editingUploadKey = upload.key
+                    editStagedImageLauncher.launch(uri)
+                },
+            )
             autoSendVoiceKey?.let { key ->
                 val pending = uploads.firstOrNull { it.key == key }
                 if (pending != null && !pending.settled) {
@@ -2370,36 +2403,48 @@ private fun Composer(
     val ready = visibleUploads.flatMap { upload ->
         listOfNotNull(upload.attachment?.id, upload.sealed?.thumb?.attachmentId)
     }
-    val enabled = (textState.text.isNotBlank() || visibleUploads.isNotEmpty() || allowEmpty) &&
-        visibleUploads.none { it.error != null }
+    val enabled = if (isEditing) {
+        !editSaving && (textState.text.isNotBlank() || editingMessage?.attachments?.isNotEmpty() == true)
+    } else {
+        (textState.text.isNotBlank() || visibleUploads.isNotEmpty() || allowEmpty) &&
+            visibleUploads.none { it.error != null }
+    }
     val sendDraft: () -> Unit = {
         val content = textState.text.toString().trim()
-        val kind = findPastedTokenKind(content)
-        if (kind != null && content != acknowledgedTokenContent) {
-            tokenWarning = kind
-        } else {
-            if (visibleUploads.any { !it.settled }) {
-                onSend(
-                    content,
-                    emptyList(),
-                    emptyList(),
-                    visibleUploads.map { it.placeholder() },
-                    drafts.detach(visibleUploads.map { it.key }),
-                )
-            } else {
-                onSend(
-                    content,
-                    ready,
-                    visibleUploads.mapNotNull { it.sealed },
-                    visibleUploads.mapNotNull { it.attachment },
-                    null,
-                )
-                visibleUploads.forEach { drafts.remove(it.key) }
+        val editTarget = editingMessage
+        if (editTarget != null) {
+            if (!editSaving && (content.isNotEmpty() || editTarget.attachments.isNotEmpty())) {
+                onSaveEdit(editTarget, content)
             }
-            textState.setTextAndPlaceCursorAtEnd("")
-            drafts.dismissError()
-            channelId?.let { textDrafts.clear(it) }
-            resetKeyboard()
+        } else {
+            val kind = findPastedTokenKind(content)
+            if (kind != null && content != acknowledgedTokenContent) {
+                tokenWarning = kind
+            } else {
+                if (visibleUploads.any { !it.settled }) {
+                    onSend(
+                        content,
+                        emptyList(),
+                        emptyList(),
+                        visibleUploads.map { it.placeholder() },
+                        drafts.detach(visibleUploads.map { it.key }),
+                    )
+                } else {
+                    onSend(
+                        content,
+                        ready,
+                        visibleUploads.mapNotNull { it.sealed },
+                        visibleUploads.mapNotNull { it.attachment },
+                        null,
+                    )
+                    visibleUploads.forEach { drafts.remove(it.key) }
+                }
+                lastTypingSent = 0L
+                textState.setTextAndPlaceCursorAtEnd("")
+                drafts.dismissError()
+                channelId?.let { textDrafts.clear(it) }
+                resetKeyboard()
+            }
         }
     }
 
@@ -2485,145 +2530,287 @@ private fun Composer(
         )
     }
 
-    Row(
+    val composerCardShape = RoundedCornerShape(22.dp)
+    val showBanner = editingMessage != null || replyTo != null
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .clip(composerCardShape)
+            .background(c.surface3)
+            .border(
+                1.dp,
+                if (editError != null) c.danger else c.border,
+                composerCardShape,
+            ),
     ) {
-        Icon(
-            if (pickerOpen) Icons.Default.Keyboard else Icons.Default.EmojiEmotions,
-            contentDescription = AppStrings.get(context, R.string.catalog_add_emoji_or_gif_1d91d61d),
-            tint = c.inkMuted,
-            modifier = Modifier
-                .size(38.dp)
-                .clickable {
-                    if (pickerOpen) {
-                        pickerOpen = false
-                        holdPickerSpace = true
-                        focusRequester.requestFocus()
-                        keyboard?.show()
-                    } else {
-                        pickerOpen = true
-                        keyboard?.hide()
+        if (showBanner) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(c.surface4.copy(alpha = 0.5f))
+                    .then(
+                        if (replyTo != null && editingMessage == null) {
+                            Modifier.clickable { onJumpToMessage(replyTo.id) }
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (editingMessage != null) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Editing Message",
+                            color = c.inkSecondary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        editError?.let { err ->
+                            Text(
+                                text = err,
+                                color = c.danger,
+                                fontSize = 11.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                } else if (replyTo != null) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.Reply,
+                        contentDescription = null,
+                        tint = c.primary,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Replying to ${replyAuthorName ?: replyTo.author.displayName}",
+                            color = c.inkSecondary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        val snippet = replyTo.content.replace("\n", " ").trim()
+                        if (snippet.isNotEmpty()) {
+                            Text(
+                                text = snippet,
+                                color = c.inkMuted,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
-                .padding(7.dp),
-        )
-        if (channelId != null) {
-            Box {
-                Icon(
-                    Icons.Default.AttachFile,
-                    contentDescription = AppStrings.get(context, R.string.catalog_attach_files_137135db),
-                    tint = c.inkMuted,
+                Spacer(Modifier.width(8.dp))
+                Box(
                     modifier = Modifier
-                        .size(38.dp)
-                        .clickable { attachRequested = true }
-                        .padding(7.dp),
-                )
-                OrangDropdownMenu(
-                    expanded = attachmentMenuOpen,
-                    onDismiss = { attachmentMenuOpen = false },
-                    items = listOf(
-                        MenuItem("Choose photos", Icons.Default.PhotoLibrary) {
-                            photoPicker.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                            )
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(c.inkMuted.copy(alpha = 0.25f))
+                        .clickable(enabled = editingMessage == null || !editSaving) {
+                            if (editingMessage != null) onCancelEdit() else onCancelReply()
                         },
-                        MenuItem(AppStrings.get(context, R.string.catalog_choose_files_5910acf0), Icons.Default.AttachFile) { picker.launch("*/*") },
-                        MenuItem(AppStrings.get(context, R.string.catalog_take_a_picture_6d76bc64), Icons.Default.CameraAlt) { launchCamera() },
-                    ),
-                )
-            }
-        }
-        Spacer(Modifier.width(6.dp))
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .background(c.surface3, RoundedCornerShape(OrangRadius.xl))
-                .border(1.dp, c.border, RoundedCornerShape(OrangRadius.xl))
-                .heightIn(max = 132.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-        ) {
-            if (voiceState.phase.isRecording) {
-                VoiceRecordingStrip(state = voiceState, colors = voiceColors)
-            } else {
-                val composerStyle = TextStyle(color = c.ink, fontSize = 15.sp)
-                if (textState.text.isEmpty()) {
-                    BasicText("Message", style = composerStyle.copy(color = c.inkMuted))
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = if (editingMessage != null) "Cancel edit" else AppStrings.get(context, R.string.catalog_cancel_reply_bd62d2dd),
+                        tint = c.ink,
+                        modifier = Modifier.size(14.dp),
+                    )
                 }
-                val draftText = textState.text.toString()
-                BasicText(
-                    text = remember(draftText, customEmojis) {
-                        highlightEmoji(draftText, c.primary, customEmojis)
-                    },
-                    style = composerStyle,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                BasicTextField(
-                    state = textState,
-                    textStyle = composerStyle.copy(color = Color.Transparent),
-                    cursorBrush = SolidColor(c.primary),
-                    lineLimits = TextFieldLineLimits.MultiLine(),
-                    inputTransformation = InputTransformation.maxLength(MESSAGE_MAX_LENGTH),
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Sentences,
-                        keyboardType = KeyboardType.Text,
-                    ),
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(c.border.copy(alpha = 0.55f)),
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (channelId != null && !isEditing) {
+                Box(
                     modifier = Modifier
-                        .focusRequester(focusRequester)
-                        .onFocusChanged {
-                            if (it.isFocused && pickerOpen) {
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .clickable {
+                            if (mediaDrawerOpen) {
+                                mediaDrawerOpen = false
+                                holdPickerSpace = true
+                                focusRequester.requestFocus()
+                                keyboard?.show()
+                            } else {
+                                pickerOpen = false
+                                mediaDrawerOpen = true
+                                keyboard?.hide()
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        if (mediaDrawerOpen) Icons.Default.Close else Icons.Default.Add,
+                        contentDescription = AppStrings.get(context, R.string.catalog_attach_files_137135db),
+                        tint = c.inkSecondary,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            } else {
+                Spacer(Modifier.width(6.dp))
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 38.dp, max = 132.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                val recording = voiceState.phase.isRecording
+                val composerStyle = TextStyle(color = c.ink, fontSize = 15.sp)
+                // Keep BasicTextField mounted (invisible + readOnly) while recording so
+                // Android does not tear down the IME InputConnection and close the keyboard.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(if (recording) 0f else 1f),
+                ) {
+                    if (textState.text.isEmpty()) {
+                        BasicText(
+                            if (isEditing) "Edit message" else "Message",
+                            style = composerStyle.copy(color = c.inkMuted),
+                        )
+                    }
+                    val draftText = textState.text.toString()
+                    BasicText(
+                        text = remember(draftText, customEmojis) {
+                            highlightEmoji(draftText, c.primary, customEmojis)
+                        },
+                        style = composerStyle,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    BasicTextField(
+                        state = textState,
+                        readOnly = recording || editSaving,
+                        textStyle = composerStyle.copy(color = Color.Transparent),
+                        cursorBrush = SolidColor(if (recording) Color.Transparent else c.primary),
+                        lineLimits = TextFieldLineLimits.MultiLine(),
+                        inputTransformation = InputTransformation.maxLength(MESSAGE_MAX_LENGTH),
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            keyboardType = KeyboardType.Text,
+                        ),
+                        modifier = Modifier
+                            .focusRequester(focusRequester)
+                            .onFocusChanged {
+                                if (it.isFocused && (pickerOpen || mediaDrawerOpen)) {
+                                    pickerOpen = false
+                                    mediaDrawerOpen = false
+                                    holdPickerSpace = true
+                                }
+                            }
+                            .fillMaxWidth()
+                            .then(
+                                if (channelId != null && !isEditing) Modifier.contentReceiver(contentListener)
+                                else Modifier,
+                            ),
+                    )
+                }
+                if (recording) {
+                    VoiceRecordingStrip(state = voiceState, colors = voiceColors)
+                }
+            }
+
+            if (!voiceState.phase.isRecording) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .clickable {
+                            if (pickerOpen) {
                                 pickerOpen = false
                                 holdPickerSpace = true
+                                focusRequester.requestFocus()
+                                keyboard?.show()
+                            } else {
+                                mediaDrawerOpen = false
+                                pickerOpen = true
+                                keyboard?.hide()
                             }
-                        }
-                        .fillMaxWidth()
-                        .then(
-                            if (channelId != null) Modifier.contentReceiver(contentListener)
-                            else Modifier,
-                        ),
-                )
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        if (pickerOpen) Icons.Default.Keyboard else Icons.Default.EmojiEmotions,
+                        contentDescription = AppStrings.get(context, R.string.catalog_add_emoji_or_gif_1d91d61d),
+                        tint = c.inkMuted,
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
             }
-        }
-        Spacer(Modifier.width(8.dp))
-        if (channelId != null) {
-            if (voiceState.phase == VoicePhase.RecordingLocked) {
-                VoiceDeleteButton(
-                    onClick = voiceState::cancelFromLock,
-                    colors = voiceColors,
-                )
-            } else {
-                VoiceMicButton(
-                    state = voiceState,
-                    canStart = canStartMic,
-                    onTapTooShort = { recordingHint = AppStrings.get(context, R.string.catalog_hold_the_mic_to_record_then_let_48d81b83) },
-                    colors = voiceColors,
-                )
+
+            if (channelId != null && !isEditing) {
+                if (voiceState.phase == VoicePhase.RecordingLocked) {
+                    VoiceDeleteButton(
+                        onClick = voiceState::cancelFromLock,
+                        colors = voiceColors,
+                    )
+                } else {
+                    VoiceMicButton(
+                        state = voiceState,
+                        canStart = canStartMic,
+                        onTapTooShort = { recordingHint = AppStrings.get(context, R.string.catalog_hold_the_mic_to_record_then_let_48d81b83) },
+                        colors = voiceColors,
+                    )
+                }
             }
-        }
-        val sendingVoice = voiceState.phase == VoicePhase.RecordingLocked
-        val sendEnabled = when {
-            sendingVoice -> true
-            voiceState.phase.isRecording -> false
-            else -> enabled
-        }
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .background(if (sendEnabled) c.primary else c.surface4, CircleShape)
-                .clickable(enabled = sendEnabled) {
-                    if (sendingVoice) voiceState.sendFromLock() else sendDraft()
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                Icons.AutoMirrored.Filled.Send,
-                contentDescription = submitLabel ?: "Send",
-                tint = if (sendEnabled) c.inkOnPrimary else c.inkMuted,
-                modifier = Modifier.size(20.dp),
-            )
+            Spacer(Modifier.width(4.dp))
+            val sendingVoice = !isEditing && voiceState.phase == VoicePhase.RecordingLocked
+            val sendEnabled = when {
+                isEditing -> enabled
+                sendingVoice -> true
+                voiceState.phase.isRecording -> false
+                else -> enabled
+            }
+            val sendShape = if (isEditing) RoundedCornerShape(12.dp) else CircleShape
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(sendShape)
+                    .background(if (sendEnabled) c.primary else c.surface4)
+                    .clickable(enabled = sendEnabled) {
+                        if (sendingVoice) voiceState.sendFromLock() else sendDraft()
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (editSaving) {
+                    CircularProgressIndicator(
+                        color = c.inkOnPrimary,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(18.dp),
+                    )
+                } else {
+                    Icon(
+                        Icons.AutoMirrored.Filled.Send,
+                        contentDescription = if (isEditing) "Save edit" else submitLabel ?: "Send",
+                        tint = if (sendEnabled) c.inkOnPrimary else c.inkMuted,
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+            }
         }
     }
 
@@ -2651,30 +2838,32 @@ private fun Composer(
                 fontSize = 14.sp,
             )
             Spacer(Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
-                TextButton(onClick = { tokenWarning = null }) {
-                    Text("Cancel", color = c.inkSecondary)
-                }
-                TextButton(
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OrangButton(
+                    text = AppStrings.get(context, R.string.catalog_send_anyway_911263fe),
                     onClick = {
                         acknowledgedTokenContent = textState.text.toString().trim()
                         tokenWarning = null
                         sendDraft()
                     },
-                ) {
-                    Text(AppStrings.get(context, R.string.catalog_send_anyway_911263fe), color = c.danger)
-                }
+                    variant = ButtonVariant.Danger,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OrangButton(
+                    text = "Cancel",
+                    onClick = { tokenWarning = null },
+                    variant = ButtonVariant.Secondary,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }
 
-    if (pickerOpen || holdPickerSpace) {
+    val drawerOpen = pickerOpen || mediaDrawerOpen
+    if (drawerOpen || holdPickerSpace) {
         Spacer(
             Modifier.layout { measurable, _ ->
-                val target = if (pickerOpen) 0 else imeTargetInsets.getBottom(this)
+                val target = if (drawerOpen) 0 else imeTargetInsets.getBottom(this)
                 val reserve = if (target > 0) target else keyboardHeight
                 val height = (reserve - maxOf(ime.getBottom(this), navInsets.getBottom(this))).coerceAtLeast(0)
                 val placeable = measurable.measure(Constraints.fixed(0, height))
@@ -2682,17 +2871,17 @@ private fun Composer(
             },
         )
     }
+    val collapsedDrawerHeight = with(density) { (keyboardHeight - navBottom).coerceAtLeast(0).toDp() }
     val picker: ChatOverlay = {
         ExpressionPickerPanel(
-            collapsedHeight = with(density) { (keyboardHeight - navBottom).coerceAtLeast(0).toDp() },
+            collapsedHeight = collapsedDrawerHeight,
             maxHeight = maxHeight,
             modifier = Modifier.align(Alignment.BottomCenter),
             onDismiss = { pickerOpen = false },
-            gifsEnabled = channelId != null,
+            gifsEnabled = channelId != null && !isEditing,
             customGroups = emojiGroups,
             onEmoji = { emoji ->
                 textState.edit { append(emoji) }
-                onTyping()
             },
             onGif = { url ->
                 if (url.startsWith("file:")) {
@@ -2717,8 +2906,37 @@ private fun Composer(
             },
         )
     }
+    val mediaDrawer: ChatOverlay = {
+        MediaPickerDrawer(
+            collapsedHeight = collapsedDrawerHeight,
+            maxHeight = maxHeight,
+            selectedCount = visibleUploads.size,
+            onAttachUris = { uris, temporaryUris ->
+                if (uris.isNotEmpty()) {
+                    drafts.add(uris, channelId, temporaryUris = temporaryUris)
+                }
+                mediaDrawerOpen = false
+            },
+            onOpenCamera = {
+                mediaDrawerOpen = false
+                launchCamera()
+            },
+            onOpenNativeFiles = {
+                mediaDrawerOpen = false
+                filePicker.launch("*/*")
+            },
+            onDismiss = { mediaDrawerOpen = false },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
     if (overlay != null) {
-        SideEffect { overlay.value = if (pickerOpen) picker else null }
+        SideEffect {
+            overlay.value = when {
+                pickerOpen -> picker
+                mediaDrawerOpen -> mediaDrawer
+                else -> null
+            }
+        }
         DisposableEffect(Unit) { onDispose { overlay.value = null } }
     }
     }

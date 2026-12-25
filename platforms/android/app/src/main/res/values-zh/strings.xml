@@ -40,7 +40,7 @@
     <string name="catalog_accent_color_e49578ed" formatted="false">强调色</string>
     <string name="catalog_accessibility_d660049b" formatted="false">无障碍</string>
     <string name="catalog_account_85dfa32c" formatted="false">帐户</string>
-    <string name="catalog_account_created_check_your_email_for_a_7d4a9ecd" formatted="false">帐户已创建。请检查电子邮件中的验证链接 - </string>
+    <string name="catalog_account_created_check_your_email_for_a_7d4a9ecd" formatted="false">"帐户已创建。请检查电子邮件中的验证链接 - "</string>
     <string name="catalog_account_standing_2b18a30b" formatted="false">账号状态</string>
     <string name="catalog_add_a_friend_by_their_username_c1584607" formatted="false">通过用户名添加好友。</string>
     <string name="catalog_add_a_passkey_0daca495" formatted="false">添加通行密钥</string>
@@ -226,7 +226,7 @@
     <string name="catalog_download_failed_01125e1b" formatted="false">Download failed</string>
     <string name="catalog_download_install_7db0bddc" formatted="false">Download &amp; install</string>
     <string name="catalog_downloading_1_s_66b84142" formatted="true">Downloading %1$s…</string>
-    <string name="catalog_each_entry_is_a_device_with_a_8778c193" formatted="false">每条记录都是一个处于登录状态的设备。撤销其中一个后，它会停止 </string>
+    <string name="catalog_each_entry_is_a_device_with_a_8778c193" formatted="false">"每条记录都是一个处于登录状态的设备。撤销其中一个后，它会停止 "</string>
     <string name="catalog_edit_message_96116a52" formatted="false">编辑消息</string>
     <string name="catalog_edit_role_61dd63e9" formatted="false">编辑角色</string>
     <string name="catalog_edited_b6da09e0" formatted="false">（已编辑）</string>
@@ -265,7 +265,7 @@
     <string name="catalog_flip_camera_ed114d76" formatted="false">翻转相机</string>
     <string name="catalog_follow_the_installer_to_finish_updating_2742868e" formatted="false">按照安装程序完成更新</string>
     <string name="catalog_for_permission_the_first_time_you_join_1cbeb90e" formatted="false">for permission the first time you join one.</string>
-    <string name="catalog_freezes_the_account_if_you_think_someone_09f45852" formatted="false">如果您认为有人进入了帐户，帐户会被冻结：注销所有 </string>
+    <string name="catalog_freezes_the_account_if_you_think_someone_09f45852" formatted="false">"如果您认为有人进入了帐户，帐户会被冻结：注销所有 "</string>
     <string name="catalog_friends_of_friends_9abdf2fe" formatted="false">Friends of friends</string>
     <string name="catalog_friends_only_0b2d5f25" formatted="false">Friends only</string>
     <string name="catalog_generate_fc45f9b7" formatted="false">Generate</string>
@@ -300,12 +300,12 @@
     <string name="catalog_join_with_camera_on_c39f4e79" formatted="false">打开相机加入</string>
     <string name="catalog_jump_to_latest_5aa2e089" formatted="false">跳转到最新消息</string>
     <string name="catalog_keys_device_log_verifying_people_0828f752" formatted="false">密钥、设备日志、验证联系人</string>
-    <string name="catalog_last_active_1_s_df09e3bb" formatted="true"> · last active %1$s</string>
-    <string name="catalog_last_used_1_s_c8f76185" formatted="true"> · last used %1$s</string>
+    <string name="catalog_last_active_1_s_df09e3bb" formatted="true">" · last active %1$s"</string>
+    <string name="catalog_last_used_1_s_c8f76185" formatted="true">" · last used %1$s"</string>
     <string name="catalog_leave_all_servers_65e7741b" formatted="false">离开所有服务器</string>
     <string name="catalog_leave_group_92578912" formatted="false">离开群组</string>
     <string name="catalog_leave_server_da6fea13" formatted="false">离开服务器</string>
-    <string name="catalog_leaves_every_server_you_re_in_except_bcbf7a17" formatted="false">退出您加入的所有服务器，但您拥有的服务器除外。您需要新的 </string>
+    <string name="catalog_leaves_every_server_you_re_in_except_bcbf7a17" formatted="false">"退出您加入的所有服务器，但您拥有的服务器除外。您需要新的 "</string>
     <string name="catalog_leaving_it_off_is_not_unprotected_every_94d76940" formatted="false">离开它并不是“不受保护”。每个锁仍然会根据只能添加到的日志进行检查，您自己的设备在每次启动时都会读取该日志。区别在于交换锁是在使用之前停止，还是在使用之后立即捕获。无论哪种方式，群组对话总是立即发送。</string>
     <string name="catalog_left_1_s_server_2619a08f" formatted="true">Left %1$s server.</string>
     <string name="catalog_left_1_s_servers_8833549c" formatted="true">Left %1$s servers.</string>
@@ -315,7 +315,7 @@
     <string name="catalog_light_a36ef8ab" formatted="false">浅色</string>
     <string name="catalog_linked_image_96960966" formatted="false">关联图片</string>
     <string name="catalog_listening_to_aad82f87" formatted="false">正在收听</string>
-    <string name="catalog_listening_to_b35b0e8e" formatted="false">正在收听 </string>
+    <string name="catalog_listening_to_b35b0e8e" formatted="false">"正在收听 "</string>
     <string name="catalog_load_more_dfe60ca9" formatted="false">加载更多</string>
     <string name="catalog_loading_33ce4174" formatted="false">加载中…</string>
     <string name="catalog_lock_down_my_account_c7b52afc" formatted="false">锁定我的帐户</string>
@@ -341,7 +341,7 @@
     <string name="catalog_name_709a2322" formatted="false">Name</string>
     <string name="catalog_need_an_account_sign_up_77472065" formatted="false">需要帐户？注册</string>
     <string name="catalog_neon_00706b5e" formatted="false">Neon</string>
-    <string name="catalog_never_used_8c1c3645" formatted="false"> · 尚未使用</string>
+    <string name="catalog_never_used_8c1c3645" formatted="false">" · 尚未使用"</string>
     <string name="catalog_new_email_b07e22b0" formatted="false">新邮箱</string>
     <string name="catalog_new_group_f9850c0b" formatted="false">新群组</string>
     <string name="catalog_new_key_for_this_conversation_651d7e16" formatted="false">此对话的新密钥</string>
@@ -372,7 +372,7 @@
     <string name="catalog_not_me_1ad9a1eb" formatted="false">不是我</string>
     <string name="catalog_not_now_e4571490" formatted="false">现在不要</string>
     <string name="catalog_not_sent_587c501e" formatted="false">未发送</string>
-    <string name="catalog_nothing_can_sign_in_and_no_new_e0c687ac" formatted="false">无法登录，也不会收到新的私信或好友请求。 </string>
+    <string name="catalog_nothing_can_sign_in_and_no_new_e0c687ac" formatted="false">"无法登录，也不会收到新的私信或好友请求。 "</string>
     <string name="catalog_nothing_has_been_logged_yet_e4080778" formatted="false">尚未记录任何内容。</string>
     <string name="catalog_nothing_is_sent_until_you_have_checked_6db8aee8" formatted="false">在您当面或通话时检查对方的代码之前，不会发送任何内容。在此之前，消息会锁定在这里，不会去任何地方。</string>
     <string name="catalog_notifications_753a22b2" formatted="false">Notifications</string>
@@ -393,11 +393,11 @@
     <string name="catalog_only_the_people_in_the_conversation_can_ae492280" formatted="false">只有对话中的人才能打开它们。不是 OrangChat，不是窃取我们数据库的人，不是带着法庭命令出现的人 - 我们没有可以交出的密钥。每条直接消息都会启用此功能，并且无法将其关闭。</string>
     <string name="catalog_open_app_permissions_893246fb" formatted="false">打开应用权限</string>
     <string name="catalog_open_call_1c47457b" formatted="false">打开通话</string>
-    <string name="catalog_orangchat_can_let_you_know_when_someone_13d0aac2" formatted="false">有人给您发消息或打电话时，OrangChat 可以通知您 </string>
+    <string name="catalog_orangchat_can_let_you_know_when_someone_13d0aac2" formatted="false">"有人给您发消息或打电话时，OrangChat 可以通知您 "</string>
     <string name="catalog_orangchat_desktop_app_ffb92600" formatted="false">OrangChat desktop app</string>
     <string name="catalog_orangchat_device_transfer_9d5395e9" formatted="false">orangchat://device-transfer?…</string>
     <string name="catalog_orangchat_for_android_3f20ca31" formatted="false">OrangChat for Android</string>
-    <string name="catalog_orangchat_only_opens_your_camera_and_microphone_16da857f" formatted="false">OrangChat 只会在通话期间打开相机和麦克风。Android 会询问 </string>
+    <string name="catalog_orangchat_only_opens_your_camera_and_microphone_16da857f" formatted="false">"OrangChat 只会在通话期间打开相机和麦克风。Android 会询问 "</string>
     <string name="catalog_other_device_blocks_new_sign_ins_and_6199dab7" formatted="false">other device, blocks new sign-ins, and closes new DMs and friend requests until you lift it.</string>
     <string name="catalog_otherwise_only_members_with_mention_everyone_can_a0476dcf" formatted="false">否则只有拥有“提及所有人”权限的成员可以这样做。</string>
     <string name="catalog_package_7431e3df" formatted="false">Package</string>
@@ -435,13 +435,13 @@
     <string name="catalog_remove_from_favourites_624f82c1" formatted="false">从收藏中移除</string>
     <string name="catalog_remove_group_icon_5869f3b2" formatted="false">移除群组图标</string>
     <string name="catalog_remove_passkey_988b1b7e" formatted="false">移除通行密钥</string>
-    <string name="catalog_removes_every_message_you_ve_sent_in_f63902f1" formatted="false">删除您在所有服务器和群组中发送的每条消息，包括 </string>
-    <string name="catalog_removing_this_only_affects_orangchat_delete_it_28979691" formatted="false">移除这里只影响 OrangChat。请从设备本身的 </string>
+    <string name="catalog_removes_every_message_you_ve_sent_in_f63902f1" formatted="false">"删除您在所有服务器和群组中发送的每条消息，包括 "</string>
+    <string name="catalog_removing_this_only_affects_orangchat_delete_it_28979691" formatted="false">"移除这里只影响 OrangChat。请从设备本身的 "</string>
     <string name="catalog_rename_d3f4cb89" formatted="false">Rename</string>
     <string name="catalog_rename_passkey_cb9298c9" formatted="false">重命名通行密钥</string>
     <string name="catalog_renewing_it_loses_access_within_a_few_1d7c7abe" formatted="false">renewing; it loses access within a few minutes.</string>
     <string name="catalog_replaces_the_key_used_from_now_on_c57ccaed" formatted="false">替换从现在开始使用的密钥，因此已被删除的设备无法读取任何新内容。此处已有的消息仍然可读，并且没有人被锁定。</string>
-    <string name="catalog_replaces_the_orangchat_mark_for_you_everywhere_109fab70" formatted="false">替换您所有登录位置中的 OrangChat 标识。 </string>
+    <string name="catalog_replaces_the_orangchat_mark_for_you_everywhere_109fab70" formatted="false">"替换您所有登录位置中的 OrangChat 标识。 "</string>
     <string name="catalog_report_message_babfeaf5" formatted="false">举报消息</string>
     <string name="catalog_report_received_2568a541" formatted="false">已收到举报</string>
     <string name="catalog_reporting_reveals_this_one_decrypted_message_and_1e7d77a7" formatted="false">举报会显示这一条已解密的消息和一个单消息密钥，但不会显示对话密钥或任何其他消息。</string>
@@ -453,7 +453,7 @@
     <string name="catalog_revoke_0be72075" formatted="false">Revoke</string>
     <string name="catalog_revoke_1_s_357dcc1d" formatted="true">Revoke %1$s?</string>
     <string name="catalog_revoke_device_66468c17" formatted="false">撤销设备授权</string>
-    <string name="catalog_revoked_d8230020" formatted="false">  ·  revoked</string>
+    <string name="catalog_revoked_d8230020" formatted="false">"  ·  revoked"</string>
     <string name="catalog_revoking_2c8a0ed4" formatted="false">正在撤销…</string>
     <string name="catalog_ringing_417814b1" formatted="false">响铃中…</string>
     <string name="catalog_role_name_4204d818" formatted="false">角色名称</string>
@@ -513,7 +513,7 @@
     <string name="catalog_sign_in_before_adding_this_device_8327420f" formatted="false">Sign in before adding this device.</string>
     <string name="catalog_sign_in_on_the_web_94061c18" formatted="false">在网页上登录？</string>
     <string name="catalog_sign_in_with_a_passkey_cf1c7263" formatted="false">使用通行密钥登录</string>
-    <string name="catalog_sign_in_with_your_fingerprint_face_or_ec24e91a" formatted="false">使用指纹、面部识别或设备 PIN，而不是密码登录。 </string>
+    <string name="catalog_sign_in_with_your_fingerprint_face_or_ec24e91a" formatted="false">"使用指纹、面部识别或设备 PIN，而不是密码登录。 "</string>
     <string name="catalog_sign_out_1_s_other_device_24648e43" formatted="true">Sign out %1$s other device</string>
     <string name="catalog_sign_out_1_s_other_devices_5bd5b0ba" formatted="true">Sign out %1$s other devices</string>
     <string name="catalog_sign_out_dc1649a1" formatted="false">登出</string>
@@ -535,10 +535,10 @@
     <string name="catalog_start_video_call_dac036c6" formatted="false">开始视频通话</string>
     <string name="catalog_start_voice_call_f5e80dd9" formatted="false">开始语音通话</string>
     <string name="catalog_status_bae7d5be" formatted="false">状态</string>
-    <string name="catalog_still_yours_1_s_42da6dc4" formatted="true"> Still yours: %1$s.</string>
+    <string name="catalog_still_yours_1_s_42da6dc4" formatted="true">" Still yours: %1$s."</string>
     <string name="catalog_stop_9e253470" formatted="false">停止</string>
     <string name="catalog_stored_on_this_device_only_never_uploaded_1373e7ad" formatted="false">仅存储在此设备上；从不上传。</string>
-    <string name="catalog_style_your_card_for_everyone_who_views_08c9bf5c" formatted="false">为所有查看您资料卡的人设置样式。每个部分都有对应的选择器： </string>
+    <string name="catalog_style_your_card_for_everyone_who_views_08c9bf5c" formatted="false">"为所有查看您资料卡的人设置样式。每个部分都有对应的选择器： "</string>
     <string name="catalog_synced_to_your_device_s_keychain_4f237bce" formatted="false">已同步到您设备的钥匙串。</string>
     <string name="catalog_system_bc0792d8" formatted="false">系统</string>
     <string name="catalog_take_a_picture_6d76bc64" formatted="false">拍张照片</string>
@@ -579,14 +579,14 @@
     <string name="catalog_this_account_has_no_authenticator_app_set_3f1e6f47" formatted="false">此帐户尚未设置身份验证器应用，因此 OrangChat 会通过电子邮件发送一次性代码来批准新设备。</string>
     <string name="catalog_this_code_holds_nothing_secret_it_is_373de7f3" formatted="false">这段代码没有任何秘密。任何人看到都是安全的；身处房间之中，扫描才变得有意义。</string>
     <string name="catalog_this_conversation_is_not_encrypted_yet_00080602" formatted="false">此对话尚未加密</string>
-    <string name="catalog_this_device_82229094" formatted="false">  · 此设备</string>
+    <string name="catalog_this_device_82229094" formatted="false">"  · 此设备"</string>
     <string name="catalog_this_device_fa5a6dd9" formatted="false">此设备</string>
     <string name="catalog_this_device_stays_signed_in_795f19a1" formatted="false">This device stays signed in.</string>
     <string name="catalog_this_device_will_stop_receiving_new_conversation_45e9c7a1" formatted="false">此设备将不再接收新的对话密钥。它会以已撤销状态保留在只增不改的设备日志中，因此无法隐藏此更改。</string>
     <string name="catalog_this_happens_the_moment_you_confirm_there_62922ade" formatted="false">确认后立即发生；没有等待期，也无法取消，因为此手机会用密钥签名。此帐户中的每条加密消息都会永远无法读取。</string>
     <string name="catalog_this_is_your_code_they_can_scan_f71a20fe" formatted="false">这是您的代码。对方可以从对话顶部的锁中扫描，也可以在自己的手机上从此屏幕扫描。</string>
     <string name="catalog_this_media_is_unavailable_1ed2c88e" formatted="false">此媒体不可用</string>
-    <string name="catalog_this_phone_7bcf6179" formatted="false">  ·  this phone</string>
+    <string name="catalog_this_phone_7bcf6179" formatted="false">"  ·  this phone"</string>
     <string name="catalog_this_phone_cannot_revoke_itself_4f680a33" formatted="false">This phone cannot revoke itself.</string>
     <string name="catalog_this_phone_connects_to_the_new_device_9c190e97" formatted="false">This phone connects to the new device without authorizing it yet.</string>
     <string name="catalog_this_phone_could_not_be_set_up_ee589c92" formatted="false">This phone could not be set up again.</string>
@@ -625,7 +625,7 @@
     <string name="catalog_until_1_s_5ec80ce8" formatted="true">Until %1$s</string>
     <string name="catalog_update_now_c4cbac00" formatted="false">立即更新</string>
     <string name="catalog_update_required_f440d880" formatted="false">需要更新</string>
-    <string name="catalog_update_to_continue_27e65968" formatted="false"> 更新以继续。</string>
+    <string name="catalog_update_to_continue_27e65968" formatted="false">" 更新以继续。"</string>
     <string name="catalog_updates_c76d1807" formatted="false">Updates</string>
     <string name="catalog_upload_failed_ad0d0603" formatted="false">上传失败</string>
     <string name="catalog_uploading_d921a79a" formatted="false">正在上传…</string>
@@ -674,7 +674,7 @@
     <string name="catalog_your_current_password_6658f206" formatted="false">您当前的密码</string>
     <string name="catalog_your_direct_messages_are_locked_on_this_0bc36ae0" formatted="false">您的私信会在此手机上发送前锁定。密钥在这里创建，存储于手机的安全硬件中，无法复制出去；无论是 OrangChat，还是持有数据库备份的人都不行。</string>
     <string name="catalog_your_messages_are_locked_before_they_leave_a431b93a" formatted="false">消息离开此手机之前会被锁定</string>
-    <string name="catalog_your_messages_stay_in_the_conversations_they_34246f3c" formatted="false">您的消息会留在所属的对话中，并显示为来自 </string>
+    <string name="catalog_your_messages_stay_in_the_conversations_they_34246f3c" formatted="false">"您的消息会留在所属的对话中，并显示为来自 "</string>
     <string name="catalog_your_old_keys_are_gone_this_phone_be322585" formatted="false">Your old keys are gone. This phone has fresh ones.</string>
     <string name="catalog_your_password_26d745d4" formatted="false">您的密码</string>
     <string name="catalog_your_phone_and_pc_show_six_digits_07bd977d" formatted="false">Your phone and PC show six digits. Compare them and cancel if they differ.</string>

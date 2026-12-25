@@ -37,6 +37,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -90,10 +91,16 @@ import lt.oranges.orangchat.feature.voice.CallViewModel
 import lt.oranges.orangchat.feature.voice.rememberCallPermissionGate
 import lt.oranges.orangchat.notifications.hasNotificationPermission
 import lt.oranges.orangchat.notifications.isActiveMute
+import lt.oranges.orangchat.feature.report.PendingReport
+import lt.oranges.orangchat.feature.report.ReportKind
+import lt.oranges.orangchat.feature.report.ReportProblemDialog
 import lt.oranges.orangchat.ui.components.CommunityTagJoinDialog
+import lt.oranges.orangchat.ui.components.DialogActions
+import lt.oranges.orangchat.ui.components.OrangDialog
 import lt.oranges.orangchat.ui.components.LocalCommunityTagClick
 import lt.oranges.orangchat.ui.components.OfflineBanner
 import lt.oranges.orangchat.ui.components.UserFooter
+import lt.oranges.orangchat.util.AppForegroundState
 import lt.oranges.orangchat.util.InviteLink
 import lt.oranges.orangchat.ui.theme.OrangTheme
 
@@ -176,30 +183,23 @@ fun HomeScreen(
             settingsViewModel.markNotificationPermissionAsked()
             notifRationale = false
         }
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = dismissRationale,
-            title = { androidx.compose.material3.Text(AppStrings.get(context, R.string.catalog_get_notified_about_messages_d4bc1f2e)) },
-            text = {
-                androidx.compose.material3.Text(
-                    AppStrings.get(context, R.string.catalog_orangchat_can_let_you_know_when_someone_13d0aac2) +
-                        "while the app is closed. Without this, messages only arrive " +
-                        "while you have OrangChat open.",
-                )
-            },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = {
+        OrangDialog(
+            onDismiss = dismissRationale,
+            title = AppStrings.get(context, R.string.catalog_get_notified_about_messages_d4bc1f2e),
+            description = AppStrings.get(context, R.string.catalog_orangchat_can_let_you_know_when_someone_13d0aac2) +
+                "while the app is closed. Without this, messages only arrive " +
+                "while you have OrangChat open.",
+        ) {
+            DialogActions(
+                confirmText = "Allow",
+                onConfirm = {
                     dismissRationale()
                     notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                }) {
-                    androidx.compose.material3.Text("Allow")
-                }
-            },
-            dismissButton = {
-                androidx.compose.material3.TextButton(onClick = dismissRationale) {
-                    androidx.compose.material3.Text(AppStrings.get(context, R.string.catalog_not_now_e4571490))
-                }
-            },
-        )
+                },
+                onDismiss = dismissRationale,
+                cancelText = AppStrings.get(context, R.string.catalog_not_now_e4571490),
+            )
+        }
     }
 
     val activeCall by callViewModel.current.collectAsStateWithLifecycle()
@@ -281,6 +281,7 @@ fun HomeScreen(
     var callExpanded by remember { mutableStateOf(false) }
     var soundboardOpen by remember { mutableStateOf(false) }
     var profileUser by remember { mutableStateOf<User?>(null) }
+    var reportedUser by remember { mutableStateOf<User?>(null) }
     var clickedCommunityTag by remember { mutableStateOf<CommunityTag?>(null) }
     var youOpen by remember { mutableStateOf(false) }
     var settingsOnProfile by remember { mutableStateOf(false) }
@@ -301,6 +302,7 @@ fun HomeScreen(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val closeDrawer: () -> Unit = { scope.launch { drawerState.close() }; Unit }
+    val openDrawer: () -> Unit = { scope.launch { drawerState.open() }; Unit }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val dismissKeyboard = {
@@ -351,18 +353,42 @@ fun HomeScreen(
             }
     }
 
-    BackHandler(enabled = drawerState.isOpen || overlay != Overlay.NONE || chatOpen) {
-        when {
-            overlay != Overlay.NONE -> {
-                overlay = Overlay.NONE
-                groupAddTargetId = null
-                searchChannelId = null
+    // With the side menu already open, Back falls through and leaves the app.
+    BackHandler(enabled = overlay != Overlay.NONE || (chatOpen && !drawerState.isOpen)) {
+        if (overlay != Overlay.NONE) {
+            overlay = Overlay.NONE
+            groupAddTargetId = null
+            searchChannelId = null
+        } else {
+            openDrawer()
+        }
+    }
+
+    val visibleChatChannelId = if (
+        chatOpen &&
+        overlay == Overlay.NONE &&
+        !youOpen &&
+        !drawerState.isOpen &&
+        !(activeCall?.kind == SessionKind.CALL && callExpanded)
+    ) currentChannelId else null
+    LaunchedEffect(visibleChatChannelId) {
+        AppForegroundState.setVisibleChannel(visibleChatChannelId)
+        visibleChatChannelId?.let(appViewModel::onChatVisible)
+    }
+    val latestVisibleChat by rememberUpdatedState(visibleChatChannelId)
+    DisposableEffect(homeLifecycleOwner) {
+        // addObserver replays ON_RESUME at once, which the LaunchedEffect above already covers.
+        var replaying = true
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && !replaying) {
+                latestVisibleChat?.let(appViewModel::onChatVisible)
             }
-            drawerState.isOpen -> closeDrawer()
-            else -> {
-                openChat = false
-                appViewModel.clearActiveChannel()
-            }
+        }
+        homeLifecycleOwner.lifecycle.addObserver(observer)
+        replaying = false
+        onDispose {
+            homeLifecycleOwner.lifecycle.removeObserver(observer)
+            AppForegroundState.setVisibleChannel(null)
         }
     }
 
@@ -980,7 +1006,7 @@ fun HomeScreen(
                                     presenceDevices = presenceDevices,
                                     typingUserIds = (typing[channelId].orEmpty() - self.id),
                                     typingTexts = typingTexts,
-                                    onBack = { openChat = false; appViewModel.clearActiveChannel() },
+                                    onBack = openDrawer,
                                     missedCount = unreads.unreadCountExcluding(channelId),
                                     onSend = { content, replyTo, attachmentIds, sealedAttachments, pendingAttachments, awaitUploads ->
                                         appViewModel.sendMessage(
@@ -1249,7 +1275,18 @@ fun HomeScreen(
                 profileUser = null
             },
             onUnblock = { appViewModel.unblockUser(target.id) },
+            onReport = {
+                profileUser = null
+                reportedUser = target
+            },
         )
+    }
+
+    reportedUser?.let { target ->
+        val report = remember(target.id) {
+            PendingReport(ReportKind.MANUAL, "User report: ${target.username} (${target.id})")
+        }
+        ReportProblemDialog(report, onDismiss = { reportedUser = null }, person = target.username)
     }
 
     if (showCreateServer) {
@@ -1300,20 +1337,17 @@ fun HomeScreen(
             )
     }
     e2eeError?.let { error ->
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = {},
-            title = { androidx.compose.material3.Text(AppStrings.get(context, R.string.catalog_encryption_security_alert_7b6e7671)) },
-            text = {
-                androidx.compose.material3.Text(
-                    "$error\n\nMessaging is blocked until this identity or device-log change is resolved.",
-                )
-            },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = appViewModel::clearE2eeError) {
-                    androidx.compose.material3.Text(AppStrings.get(context, R.string.catalog_i_understand_842a9bdd))
-                }
-            },
-        )
+        OrangDialog(
+            onDismiss = {},
+            title = AppStrings.get(context, R.string.catalog_encryption_security_alert_7b6e7671),
+            description = "$error\n\nMessaging is blocked until this identity or device-log change is resolved.",
+            dismissible = false,
+        ) {
+            DialogActions(
+                confirmText = AppStrings.get(context, R.string.catalog_i_understand_842a9bdd),
+                onConfirm = appViewModel::clearE2eeError,
+            )
+        }
     }
     clickedCommunityTag?.let { tag ->
         CommunityTagJoinDialog(

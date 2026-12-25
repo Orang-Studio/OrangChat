@@ -12,33 +12,40 @@ import android.graphics.BitmapFactory
 import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Shader
 import android.graphics.Typeface
-import android.os.Build
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.util.LruCache
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.content.LocusIdCompat
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import coil.imageLoader
+import coil.request.ImageRequest
+import coil.request.SuccessResult
+import coil.size.Scale
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.io.ByteArrayInputStream
 import java.io.File
-import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import lt.oranges.orangchat.MainActivity
@@ -141,13 +148,17 @@ class NotificationHelper @Inject constructor(
         senderAvatarUrl: String? = null,
         isGroup: Boolean = false,
         messageId: String? = null,
+        imageUrl: String? = null,
+        awaitRefinement: Boolean = false,
     ) {
         val staged = stageMessage(
             channelId, title, preview(body, senderName, isGroup), senderId, senderName,
-            senderAvatarUrl, isGroup, messageId,
+            senderAvatarUrl, isGroup, messageId, imageUrl?.takeIf { previewsEnabled },
         ) ?: return
         staged.post()
-        staged.refine?.let { refine -> scope.launch { refine() } }
+        val refine = staged.refine ?: return
+        val job = scope.launch { refine() }
+        if (awaitRefinement) runBlocking { withTimeoutOrNull(REFINE_WAIT_MS) { job.join() } }
     }
 
     private fun preview(body: String, senderName: String, isGroup: Boolean): String = when {
@@ -158,7 +169,7 @@ class NotificationHelper @Inject constructor(
 
     val previewsEnabled: Boolean get() = tokenStore.notificationPreviews
 
-    private class Staged(val post: () -> Unit, val refine: (() -> Unit)?)
+    private class Staged(val post: () -> Unit, val refine: (suspend () -> Unit)?)
 
     private fun stageMessage(
         channelId: String,
@@ -169,6 +180,7 @@ class NotificationHelper @Inject constructor(
         senderAvatarUrl: String?,
         isGroup: Boolean,
         messageId: String?,
+        imageUrl: String?,
     ): Staged? {
         if (!hasPermission()) return null
         if (isMuted(channelId)) return null
@@ -188,24 +200,27 @@ class NotificationHelper @Inject constructor(
             .commit()
 
         val (messages, generation) = synchronized(historyLock) {
-            val messages =
-                appendMessage(channelId, body, senderId, senderName, senderAvatarUrl, messageId)
+            val messages = appendMessage(
+                channelId, body, senderId, senderName, senderAvatarUrl, messageId, imageUrl,
+            )
             val generation = (notificationGenerations[channelId] ?: 0L) + 1L
             notificationGenerations[channelId] = generation
             messages to generation
         }
         val post = {
-            val avatar = avatarFor(senderAvatarUrl, senderName, fetch = false)
+            val avatar = avatarFor(senderAvatarUrl, senderName)
             postConversationMessage(
                 channelId, title, body, senderId, senderName, avatar, avatar, isGroup, messages, generation,
             )
         }
-        val refine = if (messages.any { isAvatarPending(it.avatarUrl) }) {
-            {
+        val pending = messages.any { isAvatarPending(it.avatarUrl) || isImagePending(it.imageUrl) }
+        val refine: (suspend () -> Unit)? = if (pending) {
+            suspend {
+                refreshMedia(messages)
                 val avatar = avatarFor(senderAvatarUrl, senderName)
                 postConversationMessage(
                     channelId, title, body, senderId, senderName, avatar, avatar, isGroup,
-                    messages, generation, alertOnce = true, fetchAvatars = true,
+                    messages, generation, alertOnce = true,
                 )
             }
         } else {
@@ -214,10 +229,25 @@ class NotificationHelper @Inject constructor(
         return Staged(post, refine)
     }
 
+    private suspend fun refreshMedia(messages: List<StoredMessage>) = coroutineScope {
+        val avatars = messages.mapNotNull { absoluteUrl(it.avatarUrl) }.distinct()
+            .filter { isAvatarPending(it) }
+            .map { url -> async { loadAvatar(url) } }
+        val images = messages.mapNotNull { absoluteUrl(it.imageUrl) }.distinct()
+            .filter { isImagePending(it) }
+            .map { url -> async { loadImagePreview(url) } }
+        (avatars + images).awaitAll()
+    }
+
     private fun isAvatarPending(rawUrl: String?): Boolean {
         val url = absoluteUrl(rawUrl) ?: return false
         if (isStale(url)) return true
         return avatarCache.get(url) == null && !avatarFile(url).exists()
+    }
+
+    private fun isImagePending(rawUrl: String?): Boolean {
+        val url = absoluteUrl(rawUrl) ?: return false
+        return !imagePreviewFile(url).exists()
     }
 
     @SuppressLint("MissingPermission")
@@ -233,7 +263,6 @@ class NotificationHelper @Inject constructor(
         messages: List<StoredMessage>,
         generation: Long,
         alertOnce: Boolean = false,
-        fetchAvatars: Boolean = false,
     ) {
         val intent = Intent(context, MainActivity::class.java).apply {
             action = Intent.ACTION_VIEW
@@ -273,14 +302,12 @@ class NotificationHelper @Inject constructor(
                 Person.Builder()
                     .setName(message.senderName)
                     .setKey(message.senderId)
-                    .setIcon(
-                        IconCompat.createWithBitmap(
-                            avatarFor(message.avatarUrl, message.senderName, fetch = fetchAvatars),
-                        ),
-                    )
+                    .setIcon(IconCompat.createWithBitmap(avatarFor(message.avatarUrl, message.senderName)))
                     .build()
             }
-            style.addMessage(message.body, message.timestamp, person)
+            val item = NotificationCompat.MessagingStyle.Message(message.body, message.timestamp, person)
+            imagePreviewUri(message.imageUrl)?.let { item.setData(IMAGE_PREVIEW_MIME, it) }
+            style.addMessage(item)
         }
         if (isGroup) style.conversationTitle = title
 
@@ -333,14 +360,8 @@ class NotificationHelper @Inject constructor(
             .build()
     }
 
-    private fun avatarFor(rawUrl: String?, name: String, fetch: Boolean = true): Bitmap {
+    private fun avatarFor(rawUrl: String?, name: String): Bitmap {
         val url = absoluteUrl(rawUrl) ?: return initialsAvatar(name)
-        val refresh = fetch && isStale(url)
-        if (!refresh) {
-            avatarCache.get(url)?.let { return it }
-            loadAvatarFromDisk(url)?.let { return it }
-        }
-        if (fetch) loadAvatar(url)?.let { return it }
         return avatarCache.get(url) ?: loadAvatarFromDisk(url) ?: initialsAvatar(name)
     }
 
@@ -351,54 +372,96 @@ class NotificationHelper @Inject constructor(
     }
 
     private fun loadAvatarFromDisk(url: String): Bitmap? {
+        File(context.cacheDir, "avatars/${digest(url)}.img").delete()
         val file = avatarFile(url)
         if (!file.exists()) return null
-        return runCatching { file.inputStream().use(::decodeAvatar) }
-            .getOrNull()
-            ?.let { circleCrop(it).also { bitmap -> avatarCache.put(url, bitmap) } }
+        val bitmap = runCatching { BitmapFactory.decodeFile(file.path) }.getOrNull()
+        if (bitmap == null) {
+            file.delete()
+            return null
+        }
+        return bitmap.also { avatarCache.put(url, it) }
     }
 
-    private fun avatarFile(url: String): File {
-        val digest = MessageDigest.getInstance("SHA-256")
+    private fun digest(url: String): String =
+        MessageDigest.getInstance("SHA-256")
             .digest(url.toByteArray())
             .joinToString("") { "%02x".format(it) }
-        return File(context.cacheDir, "avatars/$digest.img")
+
+    private fun avatarFile(url: String): File = File(context.cacheDir, "avatars/${digest(url)}.png")
+
+    private suspend fun loadAvatar(url: String): Bitmap? {
+        val source = loadBitmapViaCoil(url, AVATAR_PX * 2, Scale.FILL) ?: return null
+        val avatar = circleCrop(source)
+        avatarCache.put(url, avatar)
+        writeAtomically(avatarFile(url)) { avatar.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return avatar
     }
 
-    private fun loadAvatar(url: String): Bitmap? {
-        val bytes = runCatching {
-            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = AVATAR_TIMEOUT_MS
-                readTimeout = AVATAR_TIMEOUT_MS
-                instanceFollowRedirects = true
-                setRequestProperty("Accept", "image/*")
+    private fun imagePreviewFile(url: String): File =
+        File(context.cacheDir, "camera/notif-${digest(url)}.webp")
+
+    private suspend fun loadImagePreview(url: String) {
+        val bitmap = loadBitmapViaCoil(url, IMAGE_PREVIEW_PX) ?: return
+        pruneImagePreviews()
+        writeAtomically(imagePreviewFile(url)) {
+            bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY, 85, it)
+        }
+    }
+
+    private fun pruneImagePreviews() {
+        val cutoff = System.currentTimeMillis() - IMAGE_PREVIEW_MAX_AGE_MS
+        File(context.cacheDir, "camera")
+            .listFiles { file -> file.name.startsWith("notif-") && file.lastModified() < cutoff }
+            ?.forEach(File::delete)
+    }
+
+    private fun imagePreviewUri(rawUrl: String?): Uri? {
+        val url = absoluteUrl(rawUrl) ?: return null
+        val file = imagePreviewFile(url).takeIf(File::exists) ?: return null
+        return runCatching {
+            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file).also {
+                context.grantUriPermission(SYSTEM_UI_PACKAGE, it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            try {
-                if (connection.responseCode !in 200..299) return@runCatching null
-                connection.inputStream.use { it.readBytes() }
-            } finally {
-                connection.disconnect()
-            }
-        }.getOrNull() ?: return null
-        val file = avatarFile(url)
+        }.getOrNull()
+    }
+
+    private fun writeAtomically(file: File, write: (java.io.OutputStream) -> Boolean) {
         runCatching {
             file.parentFile?.mkdirs()
-            file.writeBytes(bytes)
+            val temp = File(file.parentFile, "${file.name}.tmp")
+            val written = temp.outputStream().use(write)
+            if (written && temp.renameTo(file)) return
+            temp.delete()
         }
-        val bitmap = runCatching { decodeAvatar(ByteArrayInputStream(bytes)) }.getOrNull() ?: return null
-        return circleCrop(bitmap).also { avatarCache.put(url, it) }
     }
 
-    private fun decodeAvatar(stream: InputStream): Bitmap? {
-        val bytes = stream.readBytes()
-        val source = ImageDecoder.createSource(bytes)
-        return runCatching {
-            ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                val size = minOf(info.size.width, info.size.height)
-                if (size > AVATAR_PX * 4) decoder.setTargetSize(AVATAR_PX * 4, AVATAR_PX * 4)
-            }
-        }.getOrNull() ?: BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    private suspend fun loadBitmapViaCoil(
+        url: String,
+        maxSizePx: Int,
+        scale: Scale = Scale.FIT,
+    ): Bitmap? {
+        val request = ImageRequest.Builder(context)
+            .data(url)
+            .size(maxSizePx)
+            .scale(scale)
+            .allowHardware(false)
+            .build()
+        val result = withTimeoutOrNull(MEDIA_TIMEOUT_MS) { context.imageLoader.execute(request) }
+        val drawable = (result as? SuccessResult)?.drawable ?: return null
+        return runCatching { drawable.toSoftwareBitmap(maxSizePx) }.getOrNull()
+    }
+
+    private fun Drawable.toSoftwareBitmap(fallbackPx: Int): Bitmap {
+        if (this is BitmapDrawable) {
+            bitmap?.takeIf { it.config != Bitmap.Config.HARDWARE }?.let { return it }
+        }
+        val width = intrinsicWidth.takeIf { it > 0 } ?: fallbackPx
+        val height = intrinsicHeight.takeIf { it > 0 } ?: fallbackPx
+        val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        setBounds(0, 0, width, height)
+        draw(Canvas(output))
+        return output
     }
 
     private fun circleCrop(source: Bitmap): Bitmap {
@@ -456,6 +519,7 @@ class NotificationHelper @Inject constructor(
         val senderName: String,
         val avatarUrl: String?,
         val messageId: String?,
+        val imageUrl: String? = null,
     )
 
     private fun appendMessage(
@@ -465,11 +529,12 @@ class NotificationHelper @Inject constructor(
         senderName: String,
         avatarUrl: String?,
         messageId: String?,
+        imageUrl: String? = null,
     ): List<StoredMessage> = synchronized(historyLock) {
         val messages = (
             storedMessages(channelId).filterNot { messageId != null && it.messageId == messageId } +
                 StoredMessage(
-                    body, System.currentTimeMillis(), senderId, senderName, avatarUrl, messageId,
+                    body, System.currentTimeMillis(), senderId, senderName, avatarUrl, messageId, imageUrl,
                 )
             ).takeLast(MAX_CONVERSATION_MESSAGES)
         history.edit().putString("conversation:$channelId", serialize(messages)).commit()
@@ -489,6 +554,7 @@ class NotificationHelper @Inject constructor(
                     senderName = item.optString("senderName"),
                     avatarUrl = item.optString("avatarUrl").ifBlank { null },
                     messageId = item.optString("messageId").ifBlank { null },
+                    imageUrl = item.optString("imageUrl").ifBlank { null },
                 ))
             }
         }
@@ -503,7 +569,8 @@ class NotificationHelper @Inject constructor(
                 .put("senderId", item.senderId)
                 .put("senderName", item.senderName)
                 .put("avatarUrl", item.avatarUrl.orEmpty())
-                .put("messageId", item.messageId ?: ""))
+                .put("messageId", item.messageId ?: "")
+                .put("imageUrl", item.imageUrl.orEmpty()))
         }
         return array.toString()
     }
@@ -532,6 +599,7 @@ class NotificationHelper @Inject constructor(
                 meta.optString("avatarUrl").ifBlank { null })
         }
         scope.launch {
+            refreshConversationAvatar(avatarUrl)
             postConversationMessage(
                 channelId, title, text, SELF_KEY, "You", null, avatarFor(avatarUrl, title),
                 isGroup, messages, generation, alertOnce = true,
@@ -561,11 +629,17 @@ class NotificationHelper @Inject constructor(
         }
         if (messages.isEmpty()) return
         scope.launch {
+            refreshConversationAvatar(avatarUrl)
             postConversationMessage(
                 channelId, title, messages.last().body, SELF_KEY, "You", null,
                 avatarFor(avatarUrl, title), isGroup, messages, generation, alertOnce = true,
             )
         }
+    }
+
+    private suspend fun refreshConversationAvatar(rawUrl: String?) {
+        val url = absoluteUrl(rawUrl) ?: return
+        if (isAvatarPending(url)) loadAvatar(url)
     }
 
     private data class ReplyContext(
@@ -651,7 +725,7 @@ class NotificationHelper @Inject constructor(
         val notification = NotificationCompat.Builder(context, CHANNEL_CALLS)
             .setSmallIcon(R.drawable.ic_notification)
             .setLargeIcon(
-                avatarFor(call.caller.avatarUrl, call.caller.displayName, fetch = false),
+                avatarFor(call.caller.avatarUrl, call.caller.displayName),
             )
             .setContentTitle("Incoming $kind")
             .setContentText(
@@ -709,9 +783,13 @@ class NotificationHelper @Inject constructor(
             }
             Unit
         }
-        ring(avatarFor(callerAvatarUrl, callerName, fetch = false))
-        if (isAvatarPending(callerAvatarUrl)) {
-            scope.launch { ring(avatarFor(callerAvatarUrl, callerName)) }
+        ring(avatarFor(callerAvatarUrl, callerName))
+        val url = absoluteUrl(callerAvatarUrl) ?: return
+        if (isAvatarPending(url)) {
+            scope.launch {
+                loadAvatar(url)
+                ring(avatarFor(url, callerName))
+            }
         }
     }
 
@@ -763,7 +841,12 @@ class NotificationHelper @Inject constructor(
         private const val MAX_CONVERSATION_MESSAGES = 10
         private const val HISTORY_SCHEMA = 3
         private const val AVATAR_PX = 128
-        private const val AVATAR_TIMEOUT_MS = 8_000
+        private const val MEDIA_TIMEOUT_MS = 8_000L
+        private const val REFINE_WAIT_MS = 2_500L
+        private const val IMAGE_PREVIEW_PX = 1024
+        private const val IMAGE_PREVIEW_MIME = "image/webp"
+        private const val IMAGE_PREVIEW_MAX_AGE_MS = 2L * 24 * 60 * 60 * 1000
+        private const val SYSTEM_UI_PACKAGE = "com.android.systemui"
         private const val ASSET_ROUTE = "/api/media/asset/"
         private const val ASSET_MAX_AGE_MS = 12L * 60 * 60 * 1000
         private const val AVATAR_FALLBACK_COLOR = 0xFFFF6A1A.toInt()

@@ -345,9 +345,6 @@ class AppViewModel @Inject constructor(
     init {
         observeSocket()
         observeNetwork()
-        viewModelScope.launch {
-            _currentChannelId.collect { AppForegroundState.setVisibleChannel(it) }
-        }
     }
 
     private fun observeNetwork() {
@@ -762,6 +759,11 @@ class AppViewModel @Inject constructor(
         runCatching { serverRepository.markChannelRead(channelId) }
     }
 
+    fun onChatVisible(channelId: String) {
+        notificationHelper.clearConversationNotifications(channelId)
+        markChannelRead(channelId)
+    }
+
     fun clearActiveChannel() {
         unreadStore.setActiveChannel(null)
     }
@@ -1139,7 +1141,10 @@ class AppViewModel @Inject constructor(
         else socketManager.addReaction(channelId, message.id, emoji)
     }
 
-    fun startTyping(channelId: String) = socketManager.startTyping(channelId)
+    fun startTyping(channelId: String) {
+        if (authRepository.currentUser?.typingIndicators == false) return
+        socketManager.startTyping(channelId)
+    }
 
     fun createServer(name: String) = viewModelScope.launch {
         runCatching { serverRepository.createServer(name) }
@@ -1690,6 +1695,9 @@ class AppViewModel @Inject constructor(
                     }
                     _presenceDevices.value = emptyMap()
                     _presenceActivities.value = emptyMap()
+                    typingExpiry.values.forEach(Job::cancel)
+                    typingExpiry.clear()
+                    _typing.value = emptyMap()
                 }
             }
             is SocketEvent.MessageNew -> {
@@ -1731,6 +1739,7 @@ class AppViewModel @Inject constructor(
             is SocketEvent.MessageUpdated -> replaceMessage(event.message)
             is SocketEvent.MessageDeleted -> removeMessage(event.channelId, event.messageId)
             is SocketEvent.Typing -> {
+                if (event.userId == authRepository.currentUser?.id) return
                 _typingTexts.update { it + (event.userId to event.text) }
                 addTyping(event.channelId, event.userId)
             }
@@ -1876,7 +1885,7 @@ class AppViewModel @Inject constructor(
                 }) map
             else { isNew = true; map + (message.channelId to (list + message)) }
         }
-        _typing.update { it + (message.channelId to (it[message.channelId].orEmpty() - message.author.id)) }
+        clearTyping(message.channelId, message.author.id)
         if (isNew) {
             updateConversationLatest(message)
             scheduleMessageCache(message.channelId)
@@ -1888,6 +1897,7 @@ class AppViewModel @Inject constructor(
         val me = authRepository.currentUser
         if (me == null || message.author.id == me.id) return
         if (message.isSystemNotice()) return
+        if (muteStore.isChannelMuted(message.channelId)) return
 
         val isDm = _dms.value.any { it.id == message.channelId }
         val mentionsMe = Mentions.mentionsUser(message.content, me.id, me.username)
@@ -1903,7 +1913,12 @@ class AppViewModel @Inject constructor(
             _serverDetail.value?.members?.firstOrNull { it.userId == uid }?.user?.displayName
                 ?: _friends.value.firstOrNull { it.user.id == uid }?.user?.displayName
         }
-        val body = Mentions.render(message.content, nameOf).ifBlank { "Sent an attachment" }
+        val image = message.attachments
+            .firstOrNull { it.isImage && !it.flagged && it.filename != "sealed" }
+            ?.takeIf { message.ciphertext == null }
+        val body = Mentions.render(message.content, nameOf).ifBlank {
+            if (image != null) "Sent an image" else "Sent an attachment"
+        }
         notificationHelper.notifyMessage(
             channelId = message.channelId,
             title = title,
@@ -1913,6 +1928,7 @@ class AppViewModel @Inject constructor(
             senderAvatarUrl = message.author.avatarUrl,
             isGroup = !isDm,
             messageId = message.id,
+            imageUrl = image?.url,
         )
     }
 

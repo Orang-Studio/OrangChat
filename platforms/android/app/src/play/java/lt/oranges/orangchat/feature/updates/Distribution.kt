@@ -25,6 +25,8 @@ import lt.oranges.orangchat.ui.theme.OrangRadius
 import lt.oranges.orangchat.ui.theme.OrangTheme
 import lt.oranges.orangchat.util.AppStrings
 
+const val GALLERY_ACCESS = false
+
 @Composable
 fun UpdateHost(gate: UpdateGate) {
     val context = LocalContext.current

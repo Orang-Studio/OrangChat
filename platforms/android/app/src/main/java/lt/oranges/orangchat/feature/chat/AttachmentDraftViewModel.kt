@@ -173,6 +173,20 @@ class AttachmentDraftViewModel @Inject constructor(
         _uploads.update { list -> list.filterNot { it.key == key } }
     }
 
+    fun replace(
+        oldKey: String,
+        newUri: Uri,
+        channelId: String?,
+        temporary: Boolean = true,
+    ): List<String> {
+        remove(oldKey)
+        return add(
+            uris = listOf(newUri),
+            channelId = channelId,
+            temporaryUris = if (temporary) setOf(newUri) else emptySet(),
+        )
+    }
+
     fun clear() {
         val dropped = _uploads.value.filterNot { it.detached }
         dropped.forEach { jobs.remove(it.key)?.cancel() }

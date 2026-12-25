@@ -50,7 +50,9 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -58,6 +60,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -213,6 +217,8 @@ fun AuthScreens(viewModel: AuthViewModel = hiltViewModel()) {
                     }
                     .padding(vertical = 6.dp, horizontal = 4.dp),
             )
+            Spacer(Modifier.height(12.dp))
+            LegalNote()
         }
     }
 
@@ -227,6 +233,25 @@ fun AuthScreens(viewModel: AuthViewModel = hiltViewModel()) {
             onDismiss = { showOAuthModal = false },
         )
     }
+}
+
+@Composable
+private fun LegalNote() {
+    val link = TextLinkStyles(SpanStyle(color = AuthPalette.fg))
+    androidx.compose.material3.Text(
+        text = buildAnnotatedString {
+            append("By continuing you agree to the ")
+            withLink(LinkAnnotation.Url("https://chat.oranges.lt/terms", link)) { append("Terms") }
+            append(" and ")
+            withLink(LinkAnnotation.Url("https://chat.oranges.lt/guidelines", link)) { append("Community Guidelines") }
+            append(", and that you are 14 or older. ")
+            withLink(LinkAnnotation.Url("https://chat.oranges.lt/privacy", link)) { append("Privacy Policy") }
+        },
+        color = AuthPalette.fgMuted,
+        fontSize = 13.sp,
+        lineHeight = 19.sp,
+        textAlign = TextAlign.Center,
+    )
 }
 
 private enum class TwoFactorMethod(val label: String) {

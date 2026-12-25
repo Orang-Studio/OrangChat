@@ -63,6 +63,7 @@ class FcmService : FirebaseMessagingService() {
                 senderAvatarUrl = avatarUrl,
                 isGroup = message.data["isGroup"] == "true",
                 messageId = message.data["messageId"]?.ifBlank { null },
+                awaitRefinement = true,
             )
         }
     }
@@ -74,7 +75,14 @@ class FcmService : FirebaseMessagingService() {
     ): String = runBlocking {
         withTimeoutOrNull(DECRYPT_TIMEOUT_MS) {
             runCatching {
-                e2eeRepository.open(channelId, ciphertext, data["senderId"].orEmpty()).text
+                val opened = e2eeRepository.open(channelId, ciphertext, data["senderId"].orEmpty())
+                val attachments = opened.attachments.orEmpty()
+                when {
+                    opened.text.isNotBlank() -> opened.text
+                    attachments.any { it.contentType.startsWith("image/") } -> "Sent an image"
+                    attachments.isNotEmpty() -> "Sent an attachment"
+                    else -> opened.text
+                }
             }.onFailure { throwable ->
                 Log.w(TAG, "push envelope for $channelId did not open", throwable)
             }.getOrNull()

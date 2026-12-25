@@ -1989,7 +1989,7 @@ private fun ChannelPickerDialog(
         title = title,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (channels.isEmpty()) {

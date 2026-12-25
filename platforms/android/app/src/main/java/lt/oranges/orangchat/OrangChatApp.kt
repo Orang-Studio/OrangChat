@@ -18,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import javax.inject.Inject
+import okhttp3.OkHttpClient
 import lt.oranges.orangchat.data.repository.NameFontCatalogRepository
 import lt.oranges.orangchat.feature.report.CrashReporter
 import lt.oranges.orangchat.feature.report.PendingReportStore
@@ -29,6 +30,7 @@ import lt.oranges.orangchat.util.RemoteI18n
 class OrangChatApp : Application(), ImageLoaderFactory {
     @Inject lateinit var pendingReportStore: PendingReportStore
     @Inject lateinit var nameFontCatalogRepository: NameFontCatalogRepository
+    @Inject lateinit var okHttpClient: dagger.Lazy<OkHttpClient>
 
     private val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -58,6 +60,7 @@ class OrangChatApp : Application(), ImageLoaderFactory {
 
     override fun newImageLoader(): ImageLoader =
         ImageLoader.Builder(this)
+            .okHttpClient { okHttpClient.get() }
             .components {
                 if (Build.VERSION.SDK_INT >= 28) add(ImageDecoderDecoder.Factory())
                 else add(GifDecoder.Factory())

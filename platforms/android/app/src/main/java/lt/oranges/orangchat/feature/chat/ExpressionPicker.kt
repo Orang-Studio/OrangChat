@@ -1,93 +1,98 @@
 package lt.oranges.orangchat.feature.chat
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animate
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
-import lt.oranges.orangchat.R
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import lt.oranges.orangchat.ui.components.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil.compose.AsyncImage
-import lt.oranges.orangchat.util.AppStrings
-import lt.oranges.orangchat.util.EmojiRef
-import lt.oranges.orangchat.util.EmojiSearch
-import lt.oranges.orangchat.util.EmojiTokens
-import lt.oranges.orangchat.util.absoluteUrl
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Job
+import java.io.File
+import java.io.IOException
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Named
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -96,19 +101,21 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import lt.oranges.orangchat.BuildConfig
+import lt.oranges.orangchat.R
+import lt.oranges.orangchat.ui.components.Text
 import lt.oranges.orangchat.ui.theme.OrangRadius
 import lt.oranges.orangchat.ui.theme.OrangTheme
+import lt.oranges.orangchat.util.AppStrings
+import lt.oranges.orangchat.util.EmojiRef
+import lt.oranges.orangchat.util.EmojiSearch
+import lt.oranges.orangchat.util.EmojiTokens
+import lt.oranges.orangchat.util.absoluteUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.json.JSONObject
-import java.io.File
-import java.io.IOException
-import java.util.UUID
-import javax.inject.Inject
-import javax.inject.Named
 
 @Serializable
 data class KlipyGif(
@@ -321,19 +328,20 @@ fun ExpressionPickerPanel(
     val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
-    val collapsed = collapsedHeight.value
-    val max = maxHeight.value.coerceAtLeast(collapsed)
-    var height by remember { mutableFloatStateOf(collapsed) }
-    var expanded by remember { mutableStateOf(false) }
-    LaunchedEffect(collapsed, max) { height = if (expanded) max else collapsed }
-    suspend fun settle(target: Float) {
-        expanded = target == max
-        animate(height, target) { value, _ -> height = value }
+    val max = with(density) { maxHeight.toPx().coerceAtLeast(0f) }
+    val collapsed = with(density) { collapsedHeight.toPx().coerceIn(0f, max) }
+    val bounds by rememberUpdatedState(PickerBounds(collapsed, max))
+    val dismiss by rememberUpdatedState(onDismiss)
+    val drawer = remember(scope, density, focusManager) {
+        PickerDrawer(
+            scope = scope,
+            bounds = { bounds },
+            flingThreshold = FLING_DP_PER_SEC * density.density,
+            clearFocus = { focusManager.clearFocus() },
+            dismiss = { dismiss() },
+        )
     }
-    val expand: () -> Unit = { if (!expanded) scope.launch { settle(max) } }
-    val drag = rememberDraggableState { delta ->
-        height = (height - delta / density.density).coerceIn(0f, max)
-    }
+    val drag = rememberDraggableState { delta -> drawer.dragBy(delta) }
 
     LaunchedEffect(Unit) { focusManager.clearFocus() }
     BackHandler(onBack = onDismiss)
@@ -351,68 +359,57 @@ fun ExpressionPickerPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .height(height.dp)
+            .height(with(density) { drawer.height.toDp() })
+            .nestedScroll(drawer)
             .background(c.surface2, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             .clipToBounds()
             .padding(horizontal = 10.dp),
     ) {
-      Column(
-        Modifier.draggable(
-            drag,
-            Orientation.Vertical,
-            onDragStopped = { velocity ->
-                val speed = velocity / density.density
-                when {
-                    height < collapsed / 2 || (speed > FLING_DP_PER_SEC && height <= collapsed) -> {
-                        settle(0f)
-                        onDismiss()
-                    }
-                    speed < -FLING_DP_PER_SEC -> settle(max)
-                    speed > FLING_DP_PER_SEC -> settle(collapsed)
-                    else -> settle(if (height > (collapsed + max) / 2) max else collapsed)
-                }
-            },
-        ),
-      ) {
-        Box(
-            Modifier
-                .padding(vertical = 8.dp)
-                .size(width = 36.dp, height = 4.dp)
-                .background(c.inkMuted.copy(alpha = 0.4f), CircleShape)
-                .align(Alignment.CenterHorizontally),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(c.surface1, RoundedCornerShape(OrangRadius.xl3))
-                .padding(4.dp),
+        Column(
+            Modifier.draggable(
+                drag,
+                Orientation.Vertical,
+                onDragStopped = { velocity -> drawer.release(velocity) },
+            ),
         ) {
-            PickerTab(
-                AppStrings.get(context, R.string.catalog_emoji_5090a9e7),
-                tab == PickerTabId.EMOJI,
-                Modifier.weight(1f),
+            Box(
+                Modifier
+                    .padding(vertical = 8.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .background(c.inkMuted.copy(alpha = 0.4f), CircleShape)
+                    .align(Alignment.CenterHorizontally),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(c.surface1, RoundedCornerShape(OrangRadius.xl3))
+                    .padding(4.dp),
             ) {
-                tab = PickerTabId.EMOJI
-            }
-            if (gifsEnabled) {
                 PickerTab(
-                    AppStrings.get(context, R.string.catalog_gifs_e98d00db),
-                    tab == PickerTabId.GIFS,
+                    AppStrings.get(context, R.string.catalog_emoji_5090a9e7),
+                    tab == PickerTabId.EMOJI,
                     Modifier.weight(1f),
                 ) {
-                    tab = PickerTabId.GIFS
+                    tab = PickerTabId.EMOJI
                 }
-                PickerTab(
-                    AppStrings.get(context, R.string.catalog_favorite_gifs_109d1438),
-                    tab == PickerTabId.FAVORITES,
-                    Modifier.weight(1f),
-                ) {
-                    tab = PickerTabId.FAVORITES
+                if (gifsEnabled) {
+                    PickerTab(
+                        AppStrings.get(context, R.string.catalog_gifs_e98d00db),
+                        tab == PickerTabId.GIFS,
+                        Modifier.weight(1f),
+                    ) {
+                        tab = PickerTabId.GIFS
+                    }
+                    PickerTab(
+                        AppStrings.get(context, R.string.catalog_favorite_gifs_109d1438),
+                        tab == PickerTabId.FAVORITES,
+                        Modifier.weight(1f),
+                    ) {
+                        tab = PickerTabId.FAVORITES
+                    }
                 }
             }
         }
-      }
-        Spacer(Modifier.height(10.dp))
 
         when {
             tab == PickerTabId.EMOJI || !gifsEnabled -> {
@@ -424,13 +421,18 @@ fun ExpressionPickerPanel(
                         onEmoji(insert)
                     },
                     onBackspace = onBackspace,
-                    onSearchFocus = expand,
+                    onSearchFocus = drawer::expand,
                 )
             }
 
             tab == PickerTabId.FAVORITES -> {
                 if (favorites.isNotEmpty()) {
-                    GifSearchField(favQuery, AppStrings.get(context, R.string.catalog_search_bce06414), expand) { favQuery = it }
+                    PickerSearchField(
+                        favQuery,
+                        AppStrings.get(context, R.string.catalog_search_bce06414) + " " +
+                            AppStrings.get(context, R.string.catalog_gifs_e98d00db),
+                        drawer::expand,
+                    ) { favQuery = it }
                 }
                 val shownFavorites = remember(favorites, favQuery) {
                     favorites.filter { it.title.contains(favQuery.trim(), ignoreCase = true) }
@@ -463,7 +465,11 @@ fun ExpressionPickerPanel(
             }
 
             else -> {
-                GifSearchField(query, AppStrings.get(context, R.string.catalog_search_klipy_9e867d1a), expand) { query = it }
+                PickerSearchField(
+                    query,
+                    AppStrings.get(context, R.string.catalog_search_klipy_9e867d1a),
+                    drawer::expand,
+                ) { query = it }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when {
                         gifState.loading && gifState.gifs.isEmpty() -> CircularProgressIndicator(
@@ -498,32 +504,163 @@ fun ExpressionPickerPanel(
 
 private const val FLING_DP_PER_SEC = 1000f
 
+private data class PickerBounds(val collapsed: Float, val max: Float)
+
+private class PickerDrawer(
+    private val scope: CoroutineScope,
+    private val bounds: () -> PickerBounds,
+    private val flingThreshold: Float,
+    private val clearFocus: () -> Unit,
+    private val dismiss: () -> Unit,
+) : NestedScrollConnection {
+    // Animate between anchors instead of animating their pixel values. The IME
+    // can move either anchor every frame without interrupting an active settle.
+    private var position by mutableFloatStateOf(0f) // hidden -1, collapsed 0, expanded 1
+    private var animation: Job? = null
+    private var dragged = false
+
+    val height: Float
+        get() {
+            val (collapsed, max) = bounds()
+            return if (position < 0f) collapsed * (1f + position)
+            else collapsed + (max - collapsed) * position
+        }
+
+    fun dragBy(delta: Float): Float {
+        val (collapsed, max) = bounds()
+        val before = height
+        val after = (before - delta).coerceIn(0f, max)
+        if (after == before) return 0f
+        animation?.cancel()
+        dragged = true
+        position = when {
+            after == max -> 1f
+            after < collapsed -> (after - collapsed) / collapsed
+            else -> (after - collapsed) / (max - collapsed)
+        }
+        return before - after
+    }
+
+    fun expand() = settle(1f)
+
+    fun release(velocity: Float) {
+        val (collapsed, max) = bounds()
+        val target = when {
+            height < collapsed / 2 || (velocity > flingThreshold && height <= collapsed) -> -1f
+            velocity < -flingThreshold -> 1f
+            velocity > flingThreshold -> 0f
+            height > (collapsed + max) / 2 -> 1f
+            else -> 0f
+        }
+        settle(target)
+    }
+
+    private fun settle(target: Float) {
+        dragged = false
+        animation?.cancel()
+        if (target <= 0f) clearFocus()
+        animation = scope.launch {
+            animate(position, target, animationSpec = tween(220)) { value, _ -> position = value }
+            if (target == -1f) dismiss()
+        }
+    }
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (available.y >= 0f || height >= bounds().max - 1f) return Offset.Zero
+        return Offset(0f, dragBy(available.y))
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        // Only a direct pull past the top can drag the drawer toward dismissal.
+        if (source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
+        return Offset(0f, dragBy(available.y))
+    }
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        if (!dragged) return Velocity.Zero
+        if (height >= bounds().max - 1f) {
+            position = 1f
+            dragged = false
+            return Velocity.Zero
+        }
+        release(available.y)
+        return Velocity(0f, available.y)
+    }
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        if (dragged) {
+            // A fling can resize the drawer after onPreFling if its bounds change.
+            release(available.y)
+        } else if (available.y > flingThreshold && height > bounds().collapsed) {
+            settle(0f)
+        } else {
+            return Velocity.Zero
+        }
+        return Velocity(0f, available.y)
+    }
+}
+
 @Composable
-private fun GifSearchField(
+private fun PickerSearchField(
     value: String,
     placeholder: String,
     onFocus: () -> Unit,
     onChange: (String) -> Unit,
 ) {
     val c = OrangTheme.colors
-    TextField(
+    val shape = RoundedCornerShape(18.dp)
+    BasicTextField(
         value = value,
         onValueChange = onChange,
-        placeholder = { Text(placeholder, fontSize = 13.sp) },
         singleLine = true,
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = c.surface1,
-            unfocusedContainerColor = c.surface1,
-            focusedTextColor = c.ink,
-            unfocusedTextColor = c.ink,
-            focusedIndicatorColor = c.primary,
-            unfocusedIndicatorColor = c.border,
-        ),
+        textStyle = LocalTextStyle.current.copy(color = c.ink, fontSize = 14.sp),
+        cursorBrush = SolidColor(c.primary),
         modifier = Modifier
             .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .height(38.dp)
+            .background(c.surface2, shape)
+            .border(1.dp, c.border, shape)
             .onFocusChanged { if (it.isFocused) onFocus() },
+        decorationBox = { input ->
+            Row(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Default.Search,
+                    contentDescription = null,
+                    tint = c.inkMuted,
+                    modifier = Modifier.size(16.dp),
+                )
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) {
+                        Text(
+                            placeholder,
+                            color = c.inkMuted,
+                            fontSize = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    input()
+                }
+                if (value.isNotEmpty()) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = AppStrings.get(LocalContext.current, R.string.name_style_clear),
+                        tint = c.inkSecondary,
+                        modifier = Modifier.size(22.dp)
+                            .clip(CircleShape)
+                            .background(c.surface4)
+                            .clickable { onChange("") }
+                            .padding(3.dp),
+                    )
+                }
+            }
+        },
     )
-    Spacer(Modifier.height(8.dp))
 }
 
 private enum class PickerTabId { EMOJI, GIFS, FAVORITES }
@@ -647,39 +784,12 @@ fun ColumnScope.EmojiPickerPanel(
         sections.map { section -> index.also { index += section.count + 1 } }
     }
 
-    TextField(
-        value = query,
-        onValueChange = { query = it },
-        placeholder = {
-            Text(
-                AppStrings.get(context, R.string.catalog_find_the_perfect_emoji_81f282bc),
-                fontSize = 13.sp,
-            )
-        },
-        singleLine = true,
-        leadingIcon = {
-            Icon(
-                Icons.Default.Search,
-                contentDescription = null,
-                tint = c.inkMuted,
-                modifier = Modifier.size(18.dp),
-            )
-        },
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = c.surface1,
-            unfocusedContainerColor = c.surface1,
-            focusedTextColor = c.ink,
-            unfocusedTextColor = c.ink,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-        ),
-        shape = RoundedCornerShape(OrangRadius.lg),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .onFocusChanged { if (it.isFocused) onSearchFocus() },
-    )
-    Spacer(Modifier.height(4.dp))
+    PickerSearchField(
+        query,
+        AppStrings.get(context, R.string.catalog_search_bce06414) + " " +
+            AppStrings.get(context, R.string.catalog_emoji_5090a9e7).lowercase(),
+        onSearchFocus,
+    ) { query = it }
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(8),

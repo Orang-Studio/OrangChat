@@ -350,6 +350,7 @@ fun ProfileDialog(
     blocked: Boolean = false,
     onBlock: () -> Unit = {},
     onUnblock: () -> Unit = {},
+    onReport: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val profileActions: (@Composable RowScope.() -> Unit)? = if (relation == ProfileRelation.SELF) {
@@ -401,7 +402,13 @@ fun ProfileDialog(
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            ProfileCard(user = user, presence = presence, actions = profileActions)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                ProfileCard(user = user, presence = presence, actions = profileActions)
+                if (relation != ProfileRelation.SELF) {
+                    Spacer(Modifier.height(8.dp))
+                    OrangButton(text = "Report", onClick = onReport, variant = ButtonVariant.Secondary)
+                }
+            }
             Icon(
                 imageVector = Icons.Default.Close,
                 contentDescription = "Close",

@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -184,6 +185,7 @@ private fun SettingsRoot(
 ) {
     val c = OrangTheme.colors
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     Column(modifier = modifier.fillMaxSize().background(c.surface0)) {
         SettingsTopBar(
             title = AppStrings.get(context, R.string.catalog_settings_c7f73bb5),
@@ -280,6 +282,11 @@ private fun SettingsRoot(
                     AppStrings.get(context, R.string.catalog_about_6b21fb79),
                     AppStrings.get(context, R.string.catalog_version_and_build_3da1c1d8),
                     onClick = { onOpen(SettingsPage.ABOUT) },
+                )
+                SettingsNavRow(
+                    "Privacy Policy",
+                    "chat.oranges.lt/privacy",
+                    onClick = { uriHandler.openUri("https://chat.oranges.lt/privacy") },
                 )
             }
 

@@ -40,7 +40,7 @@
     <string name="catalog_accent_color_e49578ed" formatted="false">نمایاں رنگ</string>
     <string name="catalog_accessibility_d660049b" formatted="false">رسائی</string>
     <string name="catalog_account_85dfa32c" formatted="false">اکاؤنٹ</string>
-    <string name="catalog_account_created_check_your_email_for_a_7d4a9ecd" formatted="false">اکاؤنٹ بن گیا۔ تصدیقی لنک کے لیے اپنا ای میل دیکھیں - </string>
+    <string name="catalog_account_created_check_your_email_for_a_7d4a9ecd" formatted="false">"اکاؤنٹ بن گیا۔ تصدیقی لنک کے لیے اپنا ای میل دیکھیں - "</string>
     <string name="catalog_account_standing_2b18a30b" formatted="false">اکاؤنٹ کی حالت</string>
     <string name="catalog_add_a_friend_by_their_username_c1584607" formatted="false">صارف نام سے دوست شامل کریں۔</string>
     <string name="catalog_add_a_passkey_0daca495" formatted="false">پاس کی شامل کریں</string>
@@ -226,7 +226,7 @@
     <string name="catalog_download_failed_01125e1b" formatted="false">Download failed</string>
     <string name="catalog_download_install_7db0bddc" formatted="false">Download &amp; install</string>
     <string name="catalog_downloading_1_s_66b84142" formatted="true">Downloading %1$s…</string>
-    <string name="catalog_each_entry_is_a_device_with_a_8778c193" formatted="false">ہر اندراج فعال سائن اِن والا ایک ڈیوائس ہے۔ کسی ایک کی منظوری واپس لینے سے وہ </string>
+    <string name="catalog_each_entry_is_a_device_with_a_8778c193" formatted="false">"ہر اندراج فعال سائن اِن والا ایک ڈیوائس ہے۔ کسی ایک کی منظوری واپس لینے سے وہ "</string>
     <string name="catalog_edit_message_96116a52" formatted="false">پیغام میں ترمیم کریں</string>
     <string name="catalog_edit_role_61dd63e9" formatted="false">رول میں ترمیم کریں</string>
     <string name="catalog_edited_b6da09e0" formatted="false">(ترمیم شدہ)</string>
@@ -265,7 +265,7 @@
     <string name="catalog_flip_camera_ed114d76" formatted="false">کیمرہ پلٹائیں</string>
     <string name="catalog_follow_the_installer_to_finish_updating_2742868e" formatted="false">اپ ڈیٹ مکمل کرنے کے لیے انسٹالر کی ہدایات پر عمل کریں</string>
     <string name="catalog_for_permission_the_first_time_you_join_1cbeb90e" formatted="false">for permission the first time you join one.</string>
-    <string name="catalog_freezes_the_account_if_you_think_someone_09f45852" formatted="false">اگر آپ کو لگے کہ اکاؤنٹ میں کوئی اور ہے تو اسے منجمد کر دیتا ہے: تمام </string>
+    <string name="catalog_freezes_the_account_if_you_think_someone_09f45852" formatted="false">"اگر آپ کو لگے کہ اکاؤنٹ میں کوئی اور ہے تو اسے منجمد کر دیتا ہے: تمام "</string>
     <string name="catalog_friends_of_friends_9abdf2fe" formatted="false">Friends of friends</string>
     <string name="catalog_friends_only_0b2d5f25" formatted="false">Friends only</string>
     <string name="catalog_generate_fc45f9b7" formatted="false">Generate</string>
@@ -300,12 +300,12 @@
     <string name="catalog_join_with_camera_on_c39f4e79" formatted="false">کیمرہ آن کر کے شامل ہوں</string>
     <string name="catalog_jump_to_latest_5aa2e089" formatted="false">تازہ ترین پر جائیں</string>
     <string name="catalog_keys_device_log_verifying_people_0828f752" formatted="false">کلیدیں، ڈیوائس رجسٹر، لوگوں کی تصدیق</string>
-    <string name="catalog_last_active_1_s_df09e3bb" formatted="true"> · last active %1$s</string>
-    <string name="catalog_last_used_1_s_c8f76185" formatted="true"> · last used %1$s</string>
+    <string name="catalog_last_active_1_s_df09e3bb" formatted="true">" · last active %1$s"</string>
+    <string name="catalog_last_used_1_s_c8f76185" formatted="true">" · last used %1$s"</string>
     <string name="catalog_leave_all_servers_65e7741b" formatted="false">تمام سرورز چھوڑ دیں</string>
     <string name="catalog_leave_group_92578912" formatted="false">گروپ چھوڑ دیں</string>
     <string name="catalog_leave_server_da6fea13" formatted="false">سرور چھوڑ دیں</string>
-    <string name="catalog_leaves_every_server_you_re_in_except_bcbf7a17" formatted="false">جن سرورز کے آپ مالک ہیں ان کے علاوہ باقی سب چھوڑ دیتا ہے۔ آپ کو نیا </string>
+    <string name="catalog_leaves_every_server_you_re_in_except_bcbf7a17" formatted="false">"جن سرورز کے آپ مالک ہیں ان کے علاوہ باقی سب چھوڑ دیتا ہے۔ آپ کو نیا "</string>
     <string name="catalog_leaving_it_off_is_not_unprotected_every_94d76940" formatted="false">اسے بند کرنا غیر محفوظ ہونا نہیں ہے۔ ہر تالا پھر بھی ایسے رجسٹر سے ملایا جاتا ہے جس میں صرف اضافہ ہو سکتا ہے، اور آپ کے اپنے ڈیوائسز اسے ہر شروع پر پڑھتے ہیں۔ فرق یہ ہے کہ بدلا ہوا تالا استعمال ہونے سے پہلے روک دیا جاتا ہے یا فوراً بعد پکڑا جاتا ہے۔ گروپ گفتگوئیں دونوں صورتوں میں فوراً بھیجی جاتی ہیں۔</string>
     <string name="catalog_left_1_s_server_2619a08f" formatted="true">Left %1$s server.</string>
     <string name="catalog_left_1_s_servers_8833549c" formatted="true">Left %1$s servers.</string>
@@ -315,7 +315,7 @@
     <string name="catalog_light_a36ef8ab" formatted="false">لائٹ</string>
     <string name="catalog_linked_image_96960966" formatted="false">منسلک تصویر</string>
     <string name="catalog_listening_to_aad82f87" formatted="false">سن رہا ہے</string>
-    <string name="catalog_listening_to_b35b0e8e" formatted="false">سن رہا ہے </string>
+    <string name="catalog_listening_to_b35b0e8e" formatted="false">"سن رہا ہے "</string>
     <string name="catalog_load_more_dfe60ca9" formatted="false">مزید لوڈ کریں</string>
     <string name="catalog_loading_33ce4174" formatted="false">لوڈ ہو رہا ہے…</string>
     <string name="catalog_lock_down_my_account_c7b52afc" formatted="false">میرے اکاؤنٹ کو لاک ڈاؤن کریں</string>
@@ -341,7 +341,7 @@
     <string name="catalog_name_709a2322" formatted="false">Name</string>
     <string name="catalog_need_an_account_sign_up_77472065" formatted="false">اکاؤنٹ چاہیے؟ سائن اپ کریں</string>
     <string name="catalog_neon_00706b5e" formatted="false">Neon</string>
-    <string name="catalog_never_used_8c1c3645" formatted="false"> · کبھی استعمال نہیں ہوا</string>
+    <string name="catalog_never_used_8c1c3645" formatted="false">" · کبھی استعمال نہیں ہوا"</string>
     <string name="catalog_new_email_b07e22b0" formatted="false">نیا ای میل</string>
     <string name="catalog_new_group_f9850c0b" formatted="false">نیا گروپ</string>
     <string name="catalog_new_key_for_this_conversation_651d7e16" formatted="false">اس گفتگو کے لیے نئی کلید</string>
@@ -372,7 +372,7 @@
     <string name="catalog_not_me_1ad9a1eb" formatted="false">میں نہیں</string>
     <string name="catalog_not_now_e4571490" formatted="false">ابھی نہیں</string>
     <string name="catalog_not_sent_587c501e" formatted="false">نہیں بھیجا گیا</string>
-    <string name="catalog_nothing_can_sign_in_and_no_new_e0c687ac" formatted="false">کوئی سائن اِن نہیں کر سکتا، اور نئے ذاتی پیغامات یا دوستی کی درخواستیں آپ تک نہیں پہنچتیں۔ </string>
+    <string name="catalog_nothing_can_sign_in_and_no_new_e0c687ac" formatted="false">"کوئی سائن اِن نہیں کر سکتا، اور نئے ذاتی پیغامات یا دوستی کی درخواستیں آپ تک نہیں پہنچتیں۔ "</string>
     <string name="catalog_nothing_has_been_logged_yet_e4080778" formatted="false">ابھی کچھ لاگ نہیں ہوا۔</string>
     <string name="catalog_nothing_is_sent_until_you_have_checked_6db8aee8" formatted="false">جب تک آپ ان کا کوڈ سامنے یا کال پر چیک نہیں کرتے، کچھ نہیں بھیجا جاتا۔ تب تک آپ کے پیغامات یہیں انتظار کرتے ہیں، مقفل، اور کہیں نہیں جاتے۔</string>
     <string name="catalog_notifications_753a22b2" formatted="false">Notifications</string>
@@ -393,11 +393,11 @@
     <string name="catalog_only_the_people_in_the_conversation_can_ae492280" formatted="false">صرف گفتگو کے لوگ انہیں کھول سکتے ہیں۔ نہ OrangChat، نہ کوئی جو ہمارا ڈیٹابیس چرا لے، نہ کوئی عدالتی حکم لے کر آئے - ہمارے پاس ایسی کلید ہی نہیں جو ہم دے سکیں۔ یہ ہر ذاتی پیغام کے لیے آن ہے اور اسے بند نہیں کیا جا سکتا۔</string>
     <string name="catalog_open_app_permissions_893246fb" formatted="false">ایپ کی اجازتیں کھولیں</string>
     <string name="catalog_open_call_1c47457b" formatted="false">کال کھولیں</string>
-    <string name="catalog_orangchat_can_let_you_know_when_someone_13d0aac2" formatted="false">OrangChat آپ کو بتا سکتا ہے جب کوئی پیغام بھیجے یا کال کرے </string>
+    <string name="catalog_orangchat_can_let_you_know_when_someone_13d0aac2" formatted="false">"OrangChat آپ کو بتا سکتا ہے جب کوئی پیغام بھیجے یا کال کرے "</string>
     <string name="catalog_orangchat_desktop_app_ffb92600" formatted="false">OrangChat desktop app</string>
     <string name="catalog_orangchat_device_transfer_9d5395e9" formatted="false">orangchat://device-transfer?…</string>
     <string name="catalog_orangchat_for_android_3f20ca31" formatted="false">OrangChat for Android</string>
-    <string name="catalog_orangchat_only_opens_your_camera_and_microphone_16da857f" formatted="false">OrangChat صرف کال کے دوران آپ کا کیمرا اور مائیکروفون کھولتا ہے۔ Android پوچھتا ہے </string>
+    <string name="catalog_orangchat_only_opens_your_camera_and_microphone_16da857f" formatted="false">"OrangChat صرف کال کے دوران آپ کا کیمرا اور مائیکروفون کھولتا ہے۔ Android پوچھتا ہے "</string>
     <string name="catalog_other_device_blocks_new_sign_ins_and_6199dab7" formatted="false">other device, blocks new sign-ins, and closes new DMs and friend requests until you lift it.</string>
     <string name="catalog_otherwise_only_members_with_mention_everyone_can_a0476dcf" formatted="false">ورنہ صرف مینشن ایوری ون کی اجازت والے ارکان ایسا کر سکتے ہیں۔</string>
     <string name="catalog_package_7431e3df" formatted="false">Package</string>
@@ -435,13 +435,13 @@
     <string name="catalog_remove_from_favourites_624f82c1" formatted="false">پسندیدہ سے ہٹائیں</string>
     <string name="catalog_remove_group_icon_5869f3b2" formatted="false">گروپ آئیکن ہٹائیں</string>
     <string name="catalog_remove_passkey_988b1b7e" formatted="false">پاس کی ہٹائیں</string>
-    <string name="catalog_removes_every_message_you_ve_sent_in_f63902f1" formatted="false">آپ کے ہر سرور اور گروپ میں بھیجا گیا ہر پیغام حذف کر دیتا ہے - بشمول </string>
-    <string name="catalog_removing_this_only_affects_orangchat_delete_it_28979691" formatted="false">اسے ہٹانے سے صرف OrangChat متاثر ہوتا ہے۔ اسے ڈیوائس کی اپنی </string>
+    <string name="catalog_removes_every_message_you_ve_sent_in_f63902f1" formatted="false">"آپ کے ہر سرور اور گروپ میں بھیجا گیا ہر پیغام حذف کر دیتا ہے - بشمول "</string>
+    <string name="catalog_removing_this_only_affects_orangchat_delete_it_28979691" formatted="false">"اسے ہٹانے سے صرف OrangChat متاثر ہوتا ہے۔ اسے ڈیوائس کی اپنی "</string>
     <string name="catalog_rename_d3f4cb89" formatted="false">Rename</string>
     <string name="catalog_rename_passkey_cb9298c9" formatted="false">پاس کی کا نام بدلیں</string>
     <string name="catalog_renewing_it_loses_access_within_a_few_1d7c7abe" formatted="false">renewing; it loses access within a few minutes.</string>
     <string name="catalog_replaces_the_key_used_from_now_on_c57ccaed" formatted="false">آج سے استعمال ہونے والی کلید بدل دیتا ہے، اس لیے بعد میں ہٹایا گیا ڈیوائس کوئی نئی چیز نہیں پڑھ سکتا۔ پہلے سے موجود پیغامات قابلِ پڑھائی رہتے ہیں، اور کسی کی رسائی بند نہیں ہوتی۔</string>
-    <string name="catalog_replaces_the_orangchat_mark_for_you_everywhere_109fab70" formatted="false">جہاں بھی آپ سائن اِن ہیں وہاں آپ کے لیے OrangChat کی علامت بدل دیتا ہے۔ </string>
+    <string name="catalog_replaces_the_orangchat_mark_for_you_everywhere_109fab70" formatted="false">"جہاں بھی آپ سائن اِن ہیں وہاں آپ کے لیے OrangChat کی علامت بدل دیتا ہے۔ "</string>
     <string name="catalog_report_message_babfeaf5" formatted="false">پیغام کی رپورٹ کریں</string>
     <string name="catalog_report_received_2568a541" formatted="false">رپورٹ موصول ہو گئی</string>
     <string name="catalog_reporting_reveals_this_one_decrypted_message_and_1e7d77a7" formatted="false">رپورٹ کرنے سے یہ ایک ڈکرپٹ شدہ پیغام اور ایک پیغام کی کلید ظاہر ہوتی ہے۔ گفتگو کی کلید یا کوئی دوسرا پیغام ظاہر نہیں ہوتا۔</string>
@@ -453,7 +453,7 @@
     <string name="catalog_revoke_0be72075" formatted="false">Revoke</string>
     <string name="catalog_revoke_1_s_357dcc1d" formatted="true">Revoke %1$s?</string>
     <string name="catalog_revoke_device_66468c17" formatted="false">ڈیوائس کی منظوری واپس لیں</string>
-    <string name="catalog_revoked_d8230020" formatted="false">  ·  revoked</string>
+    <string name="catalog_revoked_d8230020" formatted="false">"  ·  revoked"</string>
     <string name="catalog_revoking_2c8a0ed4" formatted="false">منظوری واپس لی جا رہی ہے…</string>
     <string name="catalog_ringing_417814b1" formatted="false">گھنٹی بج رہی ہے…</string>
     <string name="catalog_role_name_4204d818" formatted="false">رول کا نام</string>
@@ -513,7 +513,7 @@
     <string name="catalog_sign_in_before_adding_this_device_8327420f" formatted="false">Sign in before adding this device.</string>
     <string name="catalog_sign_in_on_the_web_94061c18" formatted="false">ویب پر سائن اِن کریں؟</string>
     <string name="catalog_sign_in_with_a_passkey_cf1c7263" formatted="false">پاس کی سے سائن اِن کریں</string>
-    <string name="catalog_sign_in_with_your_fingerprint_face_or_ec24e91a" formatted="false">پاس ورڈ کے بجائے اپنے فنگرپرنٹ، چہرے یا ڈیوائس PIN سے سائن اِن کریں۔ </string>
+    <string name="catalog_sign_in_with_your_fingerprint_face_or_ec24e91a" formatted="false">"پاس ورڈ کے بجائے اپنے فنگرپرنٹ، چہرے یا ڈیوائس PIN سے سائن اِن کریں۔ "</string>
     <string name="catalog_sign_out_1_s_other_device_24648e43" formatted="true">Sign out %1$s other device</string>
     <string name="catalog_sign_out_1_s_other_devices_5bd5b0ba" formatted="true">Sign out %1$s other devices</string>
     <string name="catalog_sign_out_dc1649a1" formatted="false">سائن آؤٹ کریں</string>
@@ -535,10 +535,10 @@
     <string name="catalog_start_video_call_dac036c6" formatted="false">ویڈیو کال شروع کریں</string>
     <string name="catalog_start_voice_call_f5e80dd9" formatted="false">وائس کال شروع کریں</string>
     <string name="catalog_status_bae7d5be" formatted="false">حیثیت</string>
-    <string name="catalog_still_yours_1_s_42da6dc4" formatted="true"> Still yours: %1$s.</string>
+    <string name="catalog_still_yours_1_s_42da6dc4" formatted="true">" Still yours: %1$s."</string>
     <string name="catalog_stop_9e253470" formatted="false">روکیں</string>
     <string name="catalog_stored_on_this_device_only_never_uploaded_1373e7ad" formatted="false">صرف اس ڈیوائس پر محفوظ ہے - کبھی اپ لوڈ نہیں ہوتا۔</string>
-    <string name="catalog_style_your_card_for_everyone_who_views_08c9bf5c" formatted="false">جو بھی اسے دیکھے اس کے لیے اپنا کارڈ سجائیں۔ ہر حصے کا اپنا سیلیکٹر ہے: </string>
+    <string name="catalog_style_your_card_for_everyone_who_views_08c9bf5c" formatted="false">"جو بھی اسے دیکھے اس کے لیے اپنا کارڈ سجائیں۔ ہر حصے کا اپنا سیلیکٹر ہے: "</string>
     <string name="catalog_synced_to_your_device_s_keychain_4f237bce" formatted="false">آپ کے ڈیوائس کے کی چین کے ساتھ ہم آہنگ ہے۔</string>
     <string name="catalog_system_bc0792d8" formatted="false">سسٹم</string>
     <string name="catalog_take_a_picture_6d76bc64" formatted="false">تصویر لیں</string>
@@ -579,14 +579,14 @@
     <string name="catalog_this_account_has_no_authenticator_app_set_3f1e6f47" formatted="false">اس اکاؤنٹ پر کوئی آتھنٹیکیٹر ایپ ترتیب نہیں ہے، اس لیے OrangChat نئے ڈیوائس کی منظوری کے لیے ای میل سے ایک بار استعمال کا کوڈ بھیجے گا۔</string>
     <string name="catalog_this_code_holds_nothing_secret_it_is_373de7f3" formatted="false">اس کوڈ میں کوئی راز نہیں ہے۔ اسے کوئی بھی دیکھ سکتا ہے؛ ایک کمرے میں ہونا ہی اسے اسکین کرنے کو معنی دیتا ہے۔</string>
     <string name="catalog_this_conversation_is_not_encrypted_yet_00080602" formatted="false">یہ گفتگو ابھی انکرپٹ نہیں ہے</string>
-    <string name="catalog_this_device_82229094" formatted="false">  ·  یہ ڈیوائس</string>
+    <string name="catalog_this_device_82229094" formatted="false">"  ·  یہ ڈیوائس"</string>
     <string name="catalog_this_device_fa5a6dd9" formatted="false">یہ ڈیوائس</string>
     <string name="catalog_this_device_stays_signed_in_795f19a1" formatted="false">This device stays signed in.</string>
     <string name="catalog_this_device_will_stop_receiving_new_conversation_45e9c7a1" formatted="false">یہ ڈیوائس نئی گفتگو کی کلیدیں وصول کرنا بند کر دے گی۔ یہ صرف اضافے والے ڈیوائس رجسٹر میں منسوخ شدہ کے طور پر رہے گا، اس لیے تبدیلی چھپ نہیں سکتی۔</string>
     <string name="catalog_this_happens_the_moment_you_confirm_there_62922ade" formatted="false">آپ کی تصدیق کرتے ہی یہ ہو جاتا ہے - نہ انتظار ہے نہ منسوخ کرنے کا راستہ، کیونکہ یہ فون اپنی کلید سے اس پر دستخط کرتا ہے۔ اس اکاؤنٹ کا ہر انکرپٹ پیغام ہر ایک کے لیے ہمیشہ کے لیے ناقابلِ پڑھائی ہو جاتا ہے۔</string>
     <string name="catalog_this_is_your_code_they_can_scan_f71a20fe" formatted="false">یہ آپ کا کوڈ ہے۔ وہ آپ کی گفتگو کے اوپر والے تالے سے، یا اپنے فون کی اس اسکرین سے اسے اسکین کر سکتے ہیں۔</string>
     <string name="catalog_this_media_is_unavailable_1ed2c88e" formatted="false">یہ میڈیا دستیاب نہیں ہے</string>
-    <string name="catalog_this_phone_7bcf6179" formatted="false">  ·  this phone</string>
+    <string name="catalog_this_phone_7bcf6179" formatted="false">"  ·  this phone"</string>
     <string name="catalog_this_phone_cannot_revoke_itself_4f680a33" formatted="false">This phone cannot revoke itself.</string>
     <string name="catalog_this_phone_connects_to_the_new_device_9c190e97" formatted="false">This phone connects to the new device without authorizing it yet.</string>
     <string name="catalog_this_phone_could_not_be_set_up_ee589c92" formatted="false">This phone could not be set up again.</string>
@@ -625,7 +625,7 @@
     <string name="catalog_until_1_s_5ec80ce8" formatted="true">Until %1$s</string>
     <string name="catalog_update_now_c4cbac00" formatted="false">ابھی اپ ڈیٹ کریں</string>
     <string name="catalog_update_required_f440d880" formatted="false">اپ ڈیٹ درکار ہے</string>
-    <string name="catalog_update_to_continue_27e65968" formatted="false"> جاری رکھنے کے لیے اپ ڈیٹ کریں۔</string>
+    <string name="catalog_update_to_continue_27e65968" formatted="false">" جاری رکھنے کے لیے اپ ڈیٹ کریں۔"</string>
     <string name="catalog_updates_c76d1807" formatted="false">Updates</string>
     <string name="catalog_upload_failed_ad0d0603" formatted="false">اپ لوڈ ناکام ہوا</string>
     <string name="catalog_uploading_d921a79a" formatted="false">اپ لوڈ ہو رہا ہے…</string>
@@ -674,7 +674,7 @@
     <string name="catalog_your_current_password_6658f206" formatted="false">آپ کا موجودہ پاس ورڈ</string>
     <string name="catalog_your_direct_messages_are_locked_on_this_0bc36ae0" formatted="false">آپ کے ذاتی پیغامات اس فون سے نکلنے سے پہلے اسی پر مقفل ہو جاتے ہیں۔ کلید یہیں بنائی گئی، فون کے محفوظ ہارڈویئر میں رہتی ہے، اور اسے کاپی نہیں کیا جا سکتا - نہ OrangChat، نہ کسی ڈیٹابیس بیک اپ رکھنے والے کے ذریعے۔</string>
     <string name="catalog_your_messages_are_locked_before_they_leave_a431b93a" formatted="false">آپ کے پیغامات اس فون سے نکلنے سے پہلے مقفل ہو جاتے ہیں</string>
-    <string name="catalog_your_messages_stay_in_the_conversations_they_34246f3c" formatted="false">آپ کے پیغامات ان گفتگوؤں میں رہتے ہیں جن کا وہ حصہ ہیں، اور یوں دکھتے ہیں جیسے یہ </string>
+    <string name="catalog_your_messages_stay_in_the_conversations_they_34246f3c" formatted="false">"آپ کے پیغامات ان گفتگوؤں میں رہتے ہیں جن کا وہ حصہ ہیں، اور یوں دکھتے ہیں جیسے یہ "</string>
     <string name="catalog_your_old_keys_are_gone_this_phone_be322585" formatted="false">Your old keys are gone. This phone has fresh ones.</string>
     <string name="catalog_your_password_26d745d4" formatted="false">آپ کا پاس ورڈ</string>
     <string name="catalog_your_phone_and_pc_show_six_digits_07bd977d" formatted="false">Your phone and PC show six digits. Compare them and cancel if they differ.</string>
