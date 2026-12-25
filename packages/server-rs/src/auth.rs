@@ -445,6 +445,7 @@ mod tests {
             refresh_ttl_seconds: 3600,
             recaptcha_site_key: None,
             recaptcha_secret_key: None,
+            reports_email: None,
             resend_api_key: None,
             email_from: String::new(),
             google_client_id: None,

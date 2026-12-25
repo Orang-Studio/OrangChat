@@ -6,7 +6,7 @@ use crate::error::{AppError, AppResult};
 use crate::http::uploads::{process_image, store_image};
 use crate::http::{ClientIp, OptionalAuthUser};
 use crate::ids::cuid;
-use crate::services::rate_limit;
+use crate::services::{email, rate_limit};
 use crate::state::AppState;
 const MAX_SCREENSHOT: usize = 6 * 1024 * 1024;
 const MAX_MESSAGE_CHARS: usize = 2_000;
@@ -136,6 +136,10 @@ async fn submit_report(
     .bind(screenshot_url.as_deref())
     .execute(&state.pool)
     .await?;
+
+    if kind == "manual" {
+        email::notify_report(&state.config, "DiagnosticReport", &id);
+    }
 
     Ok(Json(json!({ "id": id, "status": "received" })))
 }

@@ -23,6 +23,20 @@ async fn send(config: &Config, to: &str, subject: &str, html: String) -> AppResu
     }
 }
 
+// says only that a report arrived, its content stays on the server
+pub fn notify_report(config: &Config, table: &'static str, id: &str) {
+    let Some(to) = config.reports_email.clone() else {
+        return;
+    };
+    let (config, id) = (config.clone(), id.to_string());
+    tokio::spawn(async move {
+        let html = format!("<h1>New report</h1><p>Someone reported a message or a person on OrangChat. It is saved in the table {table} with the id {id}.</p>");
+        if let Err(error) = send(&config, &to, "New OrangChat report", html).await {
+            tracing::warn!(%error, "could not send the report notice");
+        }
+    });
+}
+
 pub async fn send_verification(config: &Config, to: &str, token: &str) -> AppResult<()> {
     let url = format!(
         "{}/api/auth/verify-email?token={token}",

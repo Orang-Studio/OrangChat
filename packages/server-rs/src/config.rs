@@ -18,6 +18,7 @@ pub struct Config {
     pub recaptcha_secret_key: Option<String>,
     pub resend_api_key: Option<String>,
     pub email_from: String,
+    pub reports_email: Option<String>,
     pub google_client_id: Option<String>,
     pub google_client_secret: Option<String>,
     pub discord_client_id: Option<String>,
@@ -115,6 +116,7 @@ impl Config {
             resend_api_key: opt("RESEND_API_KEY"),
             email_from: env::var("EMAIL_FROM")
                 .unwrap_or_else(|_| "OrangChat <noreply@oranges.lt>".into()),
+            reports_email: opt("REPORTS_EMAIL"),
             google_client_id: opt("GOOGLE_CLIENT_ID"),
             google_client_secret: opt("GOOGLE_CLIENT_SECRET"),
             discord_client_id: opt("DISCORD_CLIENT_ID"),

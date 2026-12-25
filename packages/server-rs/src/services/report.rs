@@ -4,7 +4,7 @@ use base64::Engine;
 use sha2::{Digest, Sha256};
 use crate::error::{AppError, AppResult};
 use crate::ids::cuid;
-use crate::services::{channel, e2ee};
+use crate::services::{channel, e2ee, email};
 use crate::state::AppState;
 const ENVELOPE_MAGIC: &[u8] = b"OCE1";
 const ENVELOPE_VERSION: u8 = 1;
@@ -287,6 +287,7 @@ pub async fn message(
 
     let already_existed = inserted.is_none();
     let id = if let Some(id) = inserted {
+        email::notify_report(&state.config, "MessageReport", &id);
         id
     } else {
         sqlx::query_scalar(
