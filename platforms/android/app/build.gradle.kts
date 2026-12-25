@@ -36,8 +36,8 @@ android {
         applicationId = "lt.oranges.orangchat"
         minSdk = 31
         targetSdk = 36
-        versionCode = 100
-        versionName = "1.5.3"
+        versionCode = 101
+        versionName = "1.5.4"
         buildConfigField("String", "KLIPY_API_KEY", "\"$klipyApiKey\"")
         vectorDrawables { useSupportLibrary = true }
     }
