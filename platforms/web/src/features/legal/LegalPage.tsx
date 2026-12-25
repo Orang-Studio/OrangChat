@@ -9,7 +9,8 @@ export type LegalDocument =
   | "privacy"
   | "cookies"
   | "guidelines"
-  | "notice";
+  | "notice"
+  | "deleteAccount";
 
 const EFFECTIVE_DATE = "25 July 2026";
 const CONTACT_EMAIL = "admin@oranges.lt";
@@ -21,6 +22,7 @@ function documents(): Array<{ id: LegalDocument; label: string; path: string }> 
     { id: "cookies", label: t("legalPage.navCookies"), path: "/cookies" },
     { id: "guidelines", label: t("legalPage.navGuidelines"), path: "/guidelines" },
     { id: "notice", label: t("legalPage.navLegalNotice"), path: "/legal-notice" },
+    { id: "deleteAccount", label: t("legalPage.navDeleteAccount"), path: "/delete-account" },
   ];
 }
 
@@ -207,6 +209,9 @@ function Privacy() {
             <strong>{t("legalPage.deviceData")}</strong> {t("legalPage.locallyStoredThemeAccessibilityNotificationDownload")}
           </li>
           <li>
+            <strong>{t("legalPage.diagnosticData")}</strong> {t("legalPage.diagnosticReportsYouChoose")}
+          </li>
+          <li>
             <strong>{t("legalPage.integrationData")}</strong> {t("legalPage.identifiersNamesProfileLinksAndOauth")}
           </li>
         </ul>
@@ -245,6 +250,8 @@ function Privacy() {
           <li>{t("legalPage.orangmoveForTemporaryStorageOfLarge")}</li>
           <li>{t("legalPage.livekitInfrastructureForRealTimeVoice")}</li>
           <li>{t("legalPage.googleFirebaseCloudMessagingAndWeb")}</li>
+          <li>{t("legalPage.klipyForGifSearch")}</li>
+          <li>{t("legalPage.emailDeliveryAndSignupProtection")}</li>
           <li>{t("legalPage.openaiForAutomatedSafetyClassificationOf")}</li>
           <li>
             {t("legalPage.loginAndProfileConnectionProvidersYou")}
@@ -479,12 +486,55 @@ function Notice() {
   );
 }
 
+function DeleteAccount() {
+  return (
+    <>
+      <header>
+        <h1 className="text-3xl font-bold tracking-tight">{t("legalPage.deleteAccountTitle")}</h1>
+        <p className="mt-3 leading-7 text-ink-secondary">{t("legalPage.deleteAccountIntro")}</p>
+      </header>
+
+      <Section title={t("legalPage.deleteAccountInApp")}>
+        <ol className="list-decimal space-y-2 pl-5">
+          <li>{t("legalPage.deleteAccountStepSecurity")}</li>
+          <li>{t("legalPage.deleteAccountStepServers")}</li>
+          <li>{t("legalPage.deleteAccountStepConfirm")}</li>
+        </ol>
+      </Section>
+
+      <Section title={t("legalPage.deleteAccountByEmail")}>
+        <p>
+          {tNodes("legalPage.deleteAccountEmailBody", {
+            email: (
+              <a
+                className="oc-link"
+                href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Delete my OrangChat account")}`}
+              >
+                {CONTACT_EMAIL}
+              </a>
+            ),
+          })}
+        </p>
+      </Section>
+
+      <Section title={t("legalPage.deleteAccountErased")}>
+        <p>{t("legalPage.deleteAccountErasedBody")}</p>
+      </Section>
+
+      <Section title={t("legalPage.deleteAccountKept")}>
+        <p>{t("legalPage.deleteAccountKeptBody")}</p>
+      </Section>
+    </>
+  );
+}
+
 const CONTENT: Record<LegalDocument, () => ReactNode> = {
   terms: Terms,
   privacy: Privacy,
   cookies: Cookies,
   guidelines: Guidelines,
   notice: Notice,
+  deleteAccount: DeleteAccount,
 };
 
 export function LegalPage({ document }: { document: LegalDocument }) {

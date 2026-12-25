@@ -83,6 +83,7 @@ export function App() {
           <Route path="/cookies" element={<LegalPage document="cookies" />} />
           <Route path="/guidelines" element={<LegalPage document="guidelines" />} />
           <Route path="/legal-notice" element={<LegalPage document="notice" />} />
+          <Route path="/delete-account" element={<LegalPage document="deleteAccount" />} />
           <Route element={<RequireAuth />}>
             <Route element={<AppShell />}>
               <Route element={<MainLayout />}>

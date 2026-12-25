@@ -653,6 +653,40 @@ export const en = {
   "legalPage.copyright": "Copyright",
   "legalPage.deletingAnAccountScrubsIdentifyingAccount":
     "Deleting an account scrubs identifying account and profile fields and removes personal side records. Messages and necessary moderation records may remain under a deleted identity. You can delete all messages separately before deleting the account.",
+  "legalPage.navDeleteAccount":
+    "Delete account",
+  "legalPage.deleteAccountTitle":
+    "Delete your OrangChat account",
+  "legalPage.deleteAccountIntro":
+    "You can delete your OrangChat account and its data in the app, in the web version, or by email.",
+  "legalPage.deleteAccountInApp":
+    "In the Android app or on the web",
+  "legalPage.deleteAccountStepSecurity":
+    "Sign in and open Settings, then Security.",
+  "legalPage.deleteAccountStepServers":
+    "If you own servers, transfer or delete them first.",
+  "legalPage.deleteAccountStepConfirm":
+    "Choose Delete my account, then confirm with your username and password. If two-factor authentication is on, you also need a code.",
+  "legalPage.deleteAccountByEmail":
+    "By email",
+  "legalPage.deleteAccountEmailBody":
+    "If you no longer have the app or cannot sign in, email {email} from the address on your account with your username. We may ask you to confirm that the account is yours.",
+  "legalPage.deleteAccountErased":
+    "What is deleted",
+  "legalPage.deleteAccountErasedBody":
+    "Your email address, username, display name, password, profile, connected accounts, friends, server memberships, sessions, device names, encryption keys, passkeys, block list, drafts and problem reports.",
+  "legalPage.deleteAccountKept":
+    "What is kept",
+  "legalPage.deleteAccountKeptBody":
+    "Messages you sent stay in their conversations under the name Deleted User. To remove them too, use Delete all my messages in the same settings before you delete the account, or ask for it in your email. Moderation records are kept only as long as needed, and backups can hold deleted data for a limited time.",
+  "legalPage.klipyForGifSearch":
+    "KLIPY for GIF search. It receives your search words, your IP address and a random identifier made on your device.",
+  "legalPage.emailDeliveryAndSignupProtection":
+    "Resend for account emails, and Google reCAPTCHA to protect sign-in and registration on the web.",
+  "legalPage.diagnosticReportsYouChoose":
+    "problem and crash reports you choose to send, with app version, Android version, device model, error details and an optional screenshot.",
+  "legalPage.diagnosticData":
+    "Reports:",
   "legalPage.dependingOnTheFeatureAndDeployment":
     "Depending on the feature and deployment configuration, data may be handled by:",
   "legalPage.deviceData": "Device data:",
