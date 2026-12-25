@@ -52,7 +52,7 @@ password-hash = "0.6.1"
 aes-gcm = "0.11.1"
 
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "stream", "multipart", "form"] }
-web-push = { version = "0.11.0", default-features = false }
+ece = "2.4.2"
 scraper = "0.29.0"
 url = "2.5.9"
 

@@ -1,13 +1,14 @@
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use base64::Engine;
+use p256::elliptic_curve::sec1::ToSec1Point;
+use p256::pkcs8::EncodePrivateKey;
 use redis::AsyncCommands;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sqlx::FromRow;
 use tokio::sync::RwLock;
-use web_push::{
-    ContentEncoding, SubscriptionInfo, Urgency, VapidSignatureBuilder, WebPushMessageBuilder,
-};
 
 use crate::config::Config;
 use crate::error::{AppError, AppResult};
@@ -57,6 +58,7 @@ pub struct PushPayload {
     pub enc_epoch: Option<i32>,
 }
 
+const MAX_WEB_PUSH_BYTES: usize = 3052;
 const MAX_PUSH_CIPHERTEXT_CHARS: usize = 2600;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -326,6 +328,47 @@ fn web_push_endpoint(endpoint: &str) -> AppResult<reqwest::Url> {
         .ok_or_else(|| AppError::BadRequest("Invalid Web Push endpoint".into()))
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+struct VapidClaims {
+    aud: String,
+    exp: u64,
+    sub: String,
+}
+
+fn vapid_authorization(
+    private_key: &str,
+    subject: &str,
+    endpoint: &reqwest::Url,
+) -> Result<String, String> {
+    let unusable = "VAPID private key is unusable";
+    let raw = URL_SAFE_NO_PAD.decode(private_key).map_err(|_| unusable)?;
+    let secret = p256::SecretKey::from_slice(&raw).map_err(|_| unusable)?;
+    let der = secret.to_pkcs8_der().map_err(|_| unusable)?;
+    let token = jsonwebtoken::encode(
+        &jsonwebtoken::Header::new(jsonwebtoken::Algorithm::ES256),
+        &VapidClaims {
+            aud: endpoint.origin().ascii_serialization(),
+            exp: now_secs() + 12 * 3600,
+            sub: subject.to_string(),
+        },
+        &jsonwebtoken::EncodingKey::from_ec_der(der.as_bytes()),
+    )
+    .map_err(|e| format!("could not sign the VAPID token: {e}"))?;
+    let public = URL_SAFE_NO_PAD.encode(secret.public_key().to_sec1_point(false));
+    Ok(format!("vapid t={token}, k={public}"))
+}
+
+fn seal_web(p256dh: &str, auth: &str, payload: &[u8]) -> Result<Vec<u8>, String> {
+    // push services refuse bodies over 4096 bytes once encrypted
+    if payload.len() > MAX_WEB_PUSH_BYTES {
+        return Err("Web Push payload is too large".into());
+    }
+    let unusable = "Web Push subscription keys are unusable";
+    let key = URL_SAFE_NO_PAD.decode(p256dh).map_err(|_| unusable)?;
+    let auth = URL_SAFE_NO_PAD.decode(auth).map_err(|_| unusable)?;
+    ece::encrypt(&key, &auth, payload).map_err(|_| unusable.into())
+}
+
 async fn send_web(push: &Push, sub: &Subscription, payload: &[u8]) -> Result<(), Delivery> {
     let Some(web) = &push.web else {
         return Err(Delivery::Failed("Web Push is not configured".into()));
@@ -335,21 +378,9 @@ async fn send_web(push: &Push, sub: &Subscription, payload: &[u8]) -> Result<(),
     };
 
     let endpoint = web_push_endpoint(&sub.endpoint).map_err(|_| Delivery::Gone)?;
-    let info = SubscriptionInfo::new(endpoint.to_string(), p256dh.clone(), auth.clone());
-
-    let message = (|| {
-        let mut sig = VapidSignatureBuilder::from_base64(&web.private_key, &info)?;
-        sig.add_claim("sub", web.subject.as_str());
-        let signature = sig.build()?;
-
-        let mut builder = WebPushMessageBuilder::new(&info);
-        builder.set_payload(ContentEncoding::Aes128Gcm, payload);
-        builder.set_vapid_signature(signature);
-        builder.set_ttl(TTL_SECONDS);
-        builder.set_urgency(Urgency::High);
-        builder.build()
-    })()
-    .map_err(|e| Delivery::Failed(format!("{e}")))?;
+    let authorization =
+        vapid_authorization(&web.private_key, &web.subject, &endpoint).map_err(Delivery::Failed)?;
+    let body = seal_web(p256dh, auth, payload).map_err(Delivery::Failed)?;
 
     let client = public_client_builder(&endpoint)
         .await
@@ -358,24 +389,14 @@ async fn send_web(push: &Push, sub: &Subscription, payload: &[u8]) -> Result<(),
         .timeout(Duration::from_secs(10))
         .build()
         .map_err(|e| Delivery::Failed(e.to_string()))?;
-    let mut request = client.post(endpoint).header("TTL", message.ttl);
-    if let Some(urgency) = message.urgency {
-        request = request.header("Urgency", urgency.to_string());
-    }
-    if let Some(topic) = message.topic {
-        request = request.header("Topic", topic);
-    }
-    if let Some(payload) = message.payload {
-        request = request
-            .header("Content-Encoding", payload.content_encoding.to_str())
-            .header("Content-Type", "application/octet-stream");
-        for (name, value) in payload.crypto_headers {
-            request = request.header(name, value);
-        }
-        request = request.body(payload.content);
-    }
-
-    let res = request
+    let res = client
+        .post(endpoint)
+        .header("TTL", TTL_SECONDS)
+        .header("Urgency", "high")
+        .header("Content-Encoding", "aes128gcm")
+        .header("Content-Type", "application/octet-stream")
+        .header("Authorization", authorization)
+        .body(body)
         .send()
         .await
         .map_err(|e| Delivery::Failed(e.without_url().to_string()))?;
@@ -767,6 +788,46 @@ pub fn web_public_key(state: &AppState) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_browser_can_open_what_we_seal() {
+        let (key, auth) = ece::generate_keypair_and_auth_secret().unwrap();
+        let key = key.raw_components().unwrap();
+        let p256dh = URL_SAFE_NO_PAD.encode(key.public_key());
+        let sealed = seal_web(&p256dh, &URL_SAFE_NO_PAD.encode(auth), b"hello").unwrap();
+        assert_eq!(ece::decrypt(&key, &auth, &sealed).unwrap(), b"hello");
+        assert!(seal_web(&p256dh, "bad key!", b"hello").is_err());
+        assert!(seal_web(&p256dh, "", &[0; MAX_WEB_PUSH_BYTES + 1]).is_err());
+    }
+
+    // the example key pair of RFC 8291, appendix A
+    #[test]
+    fn the_push_service_can_check_our_signature() {
+        let endpoint = reqwest::Url::parse("https://push.example.net/push/abc?d=1").unwrap();
+        let header = vapid_authorization(
+            "yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw",
+            "mailto:push@example.com",
+            &endpoint,
+        )
+        .unwrap();
+        let (token, public) = header
+            .strip_prefix("vapid t=")
+            .and_then(|rest| rest.split_once(", k="))
+            .unwrap();
+        assert_eq!(
+            public,
+            "BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8"
+        );
+
+        let mut check = jsonwebtoken::Validation::new(jsonwebtoken::Algorithm::ES256);
+        check.set_audience(&["https://push.example.net"]);
+        let key = jsonwebtoken::DecodingKey::from_ec_der(&URL_SAFE_NO_PAD.decode(public).unwrap());
+        let claims = jsonwebtoken::decode::<VapidClaims>(token, &key, &check)
+            .unwrap()
+            .claims;
+        assert_eq!(claims.sub, "mailto:push@example.com");
+        assert!(claims.exp > now_secs() && claims.exp <= now_secs() + 24 * 3600);
+    }
 
     #[test]
     fn only_fcm_counts_as_a_phone() {
